@@ -1,0 +1,294 @@
+/* Barra de menu do sistema. Montada por /assets/menu.js em todas as telas com login.
+   Desktop: links na mesma linha e, à direita, o botão do perfil (avatar, nome e status) que abre um painel
+   com status, pausa e Sair. Celular/tablet (até 900px): botão "Menu" abre a lista em coluna, com o
+   painel do usuário já aberto dentro dela. */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  background: var(--c-header);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(7, 20, 38, .25);
+}
+
+.app-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+.app-marca::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4f9bf0, #1d6fd8);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+  /* cruz de atendimento, desenhada com dois gradientes */
+  background-image:
+    linear-gradient(#fff, #fff), linear-gradient(#fff, #fff), linear-gradient(135deg, #4f9bf0, #1d6fd8);
+  background-size: 12px 3px, 3px 12px, 100% 100%;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
+}
+
+.app-menu {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.app-menu a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #cfe3f7;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color .12s ease, color .12s ease;
+}
+
+.app-menu a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+.app-menu a[aria-current="page"] {
+  background: var(--c-header-2);
+  color: #fff;
+  box-shadow: inset 0 -2px 0 #6aa9f0;
+}
+
+/* ===== Área do usuário ===== */
+.app-usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 14px;
+  color: #cfe3f7;
+}
+
+.app-conexao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  color: #ffd6d1;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.app-conexao::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff8a80; }
+.app-conexao.online { color: #c6f0d8; }
+.app-conexao.online::before { background: #4cd38a; }
+.app-conexao[hidden] { display: none; }
+
+.app-perfil-area { position: relative; }
+.app-perfil[hidden] { display: none; }
+
+.app-perfil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+}
+.app-perfil:hover { background: rgba(255, 255, 255, .16); }
+.app-perfil[aria-expanded="true"] { background: rgba(255, 255, 255, .2); }
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #3a78c9;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.app-nome {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-ponto { width: 9px; height: 9px; border-radius: 50%; background: #4cd38a; box-shadow: 0 0 0 2px rgba(76, 211, 138, .25); }
+.app-ponto.pausa { background: #f2b53a; box-shadow: 0 0 0 2px rgba(242, 181, 58, .28); }
+
+.app-seta {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #cfe3f7;
+  transition: transform .12s ease;
+}
+.app-perfil[aria-expanded="true"] .app-seta { transform: rotate(180deg); }
+
+/* Painel do usuário */
+.app-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 50;
+  display: none;
+  width: 300px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: #14233a;
+  box-shadow: 0 18px 40px rgba(7, 20, 38, .3), 0 0 0 1px rgba(7, 20, 38, .06);
+}
+.app-perfil-area.pop-aberto .app-popover { display: grid; gap: 12px; }
+
+.pop-id { display: grid; gap: 1px; }
+.pop-id strong { font-size: 16px; }
+.pop-id span { font-size: 13px; color: #5b6b80; }
+
+.pop-status { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid #e8eef5; border-bottom: 1px solid #e8eef5; }
+
+.app-status {
+  display: inline-block;
+  justify-self: start;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.app-status.ok { background: #e4f5ec; color: #17794a; }
+.app-status.pausa { background: #fff4e0; color: #8a5a00; }
+
+.app-pausa-motivo {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #c9d4e2;
+  background: #fff;
+  color: #14233a;
+  font: inherit;
+  font-size: 14px;
+}
+
+.app-pausa,
+.app-retomar,
+.app-sair {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: none;
+  cursor: pointer;
+}
+.app-pausa { background: #fff; color: #14233a; border: 1px solid #c9d4e2; }
+.app-pausa:hover { background: #f4f7fb; border-color: #aebdd0; }
+.app-retomar { background: #17794a; color: #fff; border: 1px solid #17794a; }
+.app-retomar:hover { background: #11603a; }
+.app-sair { background: #fff; color: #b42318; border: 1px solid #f1c2bd; }
+.app-sair:hover { background: #fdecea; border-color: #e8968d; }
+
+.app-erro { font-size: 13px; color: #b42318; }
+.app-erro:empty { display: none; }
+
+/* ===== Botão Menu (celular) ===== */
+.app-toggle {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: auto;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: none;
+}
+.app-toggle:hover { background: rgba(255, 255, 255, .2); }
+.app-toggle .barras { display: inline-grid; gap: 3px; }
+.app-toggle .barras i { display: block; width: 18px; height: 2px; background: #fff; border-radius: 2px; }
+
+/* Celular e tablet: menu recolhido, abre pelo botão; o painel do usuário fica aberto dentro dele */
+@media (max-width: 900px) {
+  .app-header { padding: 10px 14px; }
+  .app-toggle { display: inline-flex; }
+  .app-menu,
+  .app-usuario {
+    display: none;
+    flex-basis: 100%;
+  }
+  .app-header.aberto .app-menu { display: flex; }
+  .app-header.aberto .app-usuario { display: grid; gap: 12px; }
+  .app-menu {
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 8px;
+  }
+  .app-menu a {
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 16px;
+  }
+  .app-usuario {
+    margin-left: 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, .15);
+  }
+  .app-conexao { justify-self: start; }
+  .app-perfil { display: none; }
+  .app-popover,
+  .app-perfil-area.pop-aberto .app-popover {
+    position: static;
+    display: grid;
+    gap: 12px;
+    width: 100%;
+    box-shadow: none;
+  }
+  .app-pausa-motivo,
+  .app-pausa,
+  .app-retomar,
+  .app-sair { min-height: 46px; font-size: 16px; }
+}
+
+@media (max-width: 480px) {
+  .app-marca { font-size: 16px; }
+  .app-toggle span.rotulo { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header * { transition: none !important; }
+}

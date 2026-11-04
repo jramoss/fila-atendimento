@@ -1,0 +1,170 @@
+/* Tema compartilhado das telas de back-office (operador, cadastros, painel gerencial).
+   Tokens em :root: alterar aqui muda o sistema inteiro. */
+:root {
+  --c-primary: #1d6fd8;
+  --c-primary-hover: #185fbc;
+  --c-primary-soft: #e7f0fb;
+  --c-header: #0e2a47;
+  --c-header-2: #163b61;
+  --c-ink: #14233a;
+  --c-muted: #5b6b80;
+  --c-line: #dbe3ee;
+  --c-bg: #f2f5f9;
+  --c-surface: #ffffff;
+  --c-ok: #17794a;
+  --c-ok-soft: #e4f5ec;
+  --c-warn: #a15c07;
+  --c-warn-soft: #fff4e0;
+  --c-danger: #b42318;
+  --c-danger-soft: #fdeaea;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .06);
+  --shadow-md: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 18px rgba(16, 24, 40, .07);
+  --font: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-ink);
+  background: var(--c-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { letter-spacing: -.01em; color: var(--c-ink); }
+h2 { font-weight: 650; }
+
+/* Cabeçalhos escuros: texto claro em qualquer tela */
+header, .topo { color: #fff; }
+header h1, .topo h1 { color: #fff; }
+header label, .topo label { color: #cfe3f7; font-weight: 500; }
+
+/* Botão discreto (secundário): fundo claro, texto escuro */
+button.pequeno,
+button.ghost {
+  background: #fff;
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
+  box-shadow: none;
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+button.pequeno:hover,
+button.ghost:hover { background: #f4f7fb; border-color: #b9c6d8; }
+
+:focus-visible {
+  outline: 3px solid rgba(29, 111, 216, .45);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Botões: um padrão para todas as telas */
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 9px 16px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: var(--c-primary);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .05s ease, box-shadow .15s ease;
+  box-shadow: var(--shadow-sm);
+}
+button:hover { background: var(--c-primary-hover); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+/* Campos de formulário */
+input, select, textarea {
+  font: inherit;
+  color: var(--c-ink);
+  background: #fff;
+  border: 1px solid #c9d4e2;
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  min-height: 40px;
+  width: 100%;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input::placeholder { color: #8a98ab; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 3px rgba(29, 111, 216, .18);
+}
+label { font-weight: 600; color: var(--c-ink); }
+
+/* Tabelas */
+table { border-collapse: collapse; width: 100%; }
+th {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  border-bottom: 1px solid var(--c-line);
+}
+td, th { padding: 10px 8px; }
+tbody tr { transition: background-color .12s ease; }
+tbody tr:hover { background: #f7f9fc; }
+
+/* Cartões */
+.card, .bloco, .kpi {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Avisos */
+.aviso-ok, #aviso.ok { background: var(--c-ok-soft); color: var(--c-ok); }
+.aviso-erro, #aviso.erro { background: var(--c-danger-soft); color: var(--c-danger); }
+
+/* Modal de confirmação (usado por Operador.confirmar e pelas telas de cadastro e painel) */
+.modal-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 42, 68, .55);
+  animation: modal-fundo-in .12s ease-out;
+}
+.modal {
+  width: min(460px, 100%);
+  padding: 22px 22px 18px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  animation: modal-in .14s ease-out;
+}
+.modal h2 { margin: 0 0 8px; font-size: 18px; }
+.modal p { margin: 0 0 14px; color: var(--c-ink); overflow-wrap: anywhere; }
+.modal-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.modal-acoes button { min-height: 44px; padding: 10px 20px; border-radius: 10px; font-weight: 650; }
+.modal-acoes .cancelar { background: #fff; color: var(--c-ink); border: 1px solid #c9d4e2; box-shadow: none; }
+.modal-acoes .cancelar:hover { background: #f4f7fb; }
+.modal-acoes .confirmar.perigo { background: var(--c-danger); color: #fff; }
+.modal-acoes .confirmar.perigo:hover { background: #961d14; }
+@media (max-width: 600px) { .modal-acoes button { flex: 1 1 auto; } }
+@keyframes modal-fundo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Movimento reduzido para quem prefere */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

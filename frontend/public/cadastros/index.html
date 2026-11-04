@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastros · Guichês e salas</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <!-- DataTables 3.1.2 (cdnjs): ordenação, paginação e busca das tabelas -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables.net-dt/3.1.2/css/dataTables.dataTables.min.css" integrity="sha512-Fapso8OErp8BpjFe8tsrqLsx1+Boxinqrjp77QiEcb8sviyNgVRD24Vc987tFJ3POccwFSuEXC3HZZt3NDoqow==" crossorigin="anonymous">
+  <style>
+    .lista-titulo { margin-top:24px; font-size:18px; }
+    button.perigo { color:#b42318; border-color:#f1c2bd; }
+    input.busca { max-width:360px; margin:6px 0 12px; }
+    :root { --bg:#f3f6fa; --card:#fff; --text:#1d2a3a; --muted:#64748b; --accent:#1d6fd8; --danger:#b42318; --ok:#1a7f4b; --border:#d8e0ea; }
+    * { box-sizing: border-box; }
+    body { margin:0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+    .titulo-pagina { margin:0; font-size:22px; }
+    main { max-width:980px; margin:24px auto; padding:0 16px; display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
+    .tabs { display:flex; gap:8px; overflow-x:auto; flex-wrap:nowrap; padding:2px; -webkit-overflow-scrolling:touch; }
+    .tab { background:#e6edf6; border:0; padding:10px 18px; border-radius:10px; font:inherit; font-weight:600; color:var(--muted); cursor:pointer; transition:none; box-shadow:none; min-height:0; }
+    .tab.ativa { background:var(--accent); color:#fff; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; }
+    h2 { margin:0 0 12px; font-size:18px; }
+    form { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end; }
+    label { display:grid; gap:6px; font-weight:600; font-size:14px; }
+    input, select { font:inherit; padding:10px; border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--text); }
+    .acoes { display:flex; gap:8px; }
+    button.primario { background:var(--accent); color:#fff; border:0; padding:10px 16px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer; }
+    button.secundario { background:#fff; color:var(--accent); border:1px solid var(--accent); padding:10px 16px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer; }
+    button.pequeno { background:#fff; color:var(--text); border:1px solid var(--border); padding:6px 10px; border-radius:8px; font:inherit; font-size:14px; cursor:pointer; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); }
+    th { font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+    .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; }
+    .badge.on { background:#e3f5ec; color:var(--ok); }
+    .badge.off { background:#fbe8e6; color:var(--danger); }
+    .aviso { padding:12px 14px; border-radius:10px; display:none; }
+    .aviso.erro { display:block; background:#fbe8e6; color:var(--danger); }
+    .aviso.ok { display:block; background:#e3f5ec; color:var(--ok); }
+    .vazio { color:var(--muted); margin:8px 0 0; }
+    .muted { color:var(--muted); font-size:14px; margin:0 0 12px; }
+    .oculto { display:none; }
+    .card { min-width:0; }
+    .tab { flex:0 0 auto; white-space:nowrap; }
+    .tabela-rolagem { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    td { overflow-wrap:break-word; }
+    .badge { white-space:nowrap; }
+    .dica-rolagem { display:none; }
+    @media (max-width: 900px) {
+      main { margin:16px auto; padding:0 16px; gap:16px; }
+      .tabs {
+        margin:0 -16px;
+        padding:2px 16px 4px;
+        scroll-padding:0 16px;
+        -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        mask-image:linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      }
+      .tabs::after { content:""; flex:0 0 12px; }
+      .tabela-rolagem table { min-width:600px; }
+      .tabela-rolagem button,
+      .badge { white-space:nowrap; }
+      .dica-rolagem { display:block; }
+      td.acoes { white-space:normal; }
+      td.acoes > button { margin:2px 6px 2px 0; }
+      .titulo-pagina { font-size:20px; }
+      .card { padding:16px; }
+      form { grid-template-columns:1fr; }
+      label input, label select { width:100%; min-width:0; }
+      .tab { min-height:44px; padding:10px 14px; }
+      input, select, button.primario, button.secundario, button.pequeno { min-height:44px; }
+      input, select { font-size:16px; }
+      input.busca { max-width:none; width:100%; }
+      button.pequeno { padding:10px 12px; }
+      .acoes { flex-wrap:wrap; }
+      td.acoes { display:table-cell; }
+      td.acoes > button { margin:2px 6px 2px 0; }
+    }
+    /* Celular estreito: cada linha vira um cartão, com o nome do campo ao lado do valor */
+    @media (max-width: 600px) {
+      .dica-rolagem { display:none; }
+      .tabela-rolagem { overflow:visible; }
+      .tabela-rolagem table,
+      .tabela-rolagem tbody,
+      .tabela-rolagem tr,
+      .tabela-rolagem td { display:block; width:100%; min-width:0; }
+      .tabela-rolagem table { min-width:0; }
+      .tabela-rolagem thead { display:none; }
+      .tabela-rolagem tr {
+        background:#fff; border:1px solid var(--border); border-radius:12px;
+        padding:6px 14px; margin-bottom:12px;
+      }
+      .tabela-rolagem td {
+        display:flex; justify-content:space-between; align-items:center; gap:12px;
+        border:0; border-bottom:1px solid #eef2f7; padding:8px 0; text-align:right;
+      }
+      .tabela-rolagem td:last-child { border-bottom:0; }
+      .tabela-rolagem td::before {
+        content:attr(data-label); flex:0 0 auto; text-align:left;
+        font-size:12px; font-weight:650; color:var(--muted);
+        text-transform:uppercase; letter-spacing:.04em;
+      }
+      .tabela-rolagem td.acoes { display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px; padding:10px 0 12px; }
+      .tabela-rolagem td.acoes::before { content:none; }
+      .tabela-rolagem td.acoes > button { margin:0; }
+    }
+    /* Modal de confirmação */
+    .modal-fundo { position:fixed; inset:0; background:rgba(15,42,68,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:100; }
+    .modal-fundo.oculto { display:none; }
+    .modal { background:#fff; border-radius:16px; padding:22px 22px 18px; width:min(460px,100%); box-shadow:0 20px 50px rgba(0,0,0,.3); }
+    .modal h2 { margin:0 0 8px; font-size:18px; }
+    .modal p { margin:0 0 12px; color:var(--text); overflow-wrap:anywhere; }
+    .modal .aviso { margin:0 0 12px; }
+    .modal-acoes { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+    .modal-acoes button { min-height:44px; }
+    button.perigo-btn { background:var(--danger); color:#fff; border:0; padding:10px 16px; border-radius:8px; font:inherit; font-weight:600; cursor:pointer; }
+    button.perigo-btn:hover { background:#961d14; }
+    button.perigo-btn:disabled { opacity:.6; cursor:wait; }
+    @media (max-width: 600px) { .modal-acoes button { flex:1 1 auto; } }
+    /* DataTables: alinhado ao tema da página */
+    .dt-container { font:inherit; color:var(--text); }
+    .dt-container .dt-length,
+    .dt-container .dt-info { font-size:14px; color:var(--muted); }
+    .dt-container .dt-length label { display:inline-flex; align-items:center; gap:8px; font-weight:500; color:var(--muted); }
+    .dt-container .dt-length select { min-width:72px; }
+    .dt-container select { min-height:36px; width:auto; padding:4px 8px; }
+    table.dataTable { width:100% !important; border-collapse:collapse; }
+    table.dataTable thead th { cursor:pointer; }
+    table.dataTable thead th.dt-orderable-asc::after,
+    table.dataTable thead th.dt-orderable-desc::after { opacity:.5; }
+    .dt-container .dt-paging { margin-top:10px; }
+    /* Botões de paginação: o DataTables define o visual por variáveis CSS; trocamos as variáveis
+       (um seletor próprio perde para o seletor interno dele, mais específico). */
+    .dt-container {
+      --dt-paging-button_padding: 6px 12px;
+      --dt-paging-button_margin-left: 4px;
+      --dt-paging-button_border-radius: 8px;
+      --dt-paging-button_background: #fff;
+      --dt-paging-button_border: 1px solid var(--border);
+      --dt-paging-button_color: var(--text);
+      --dt-paging-button_background-hover: #f4f7fb;
+      --dt-paging-button_color-hover: var(--text);
+      --dt-paging-button_border-hover: 1px solid #b9c6d8;
+      --dt-paging-button_background-disabled: #fff;
+      --dt-paging-button_border-disabled: 1px solid var(--border);
+      --dt-paging-button_color-disabled: #9aa7b8;
+      --dt-paging-button_background-current: var(--accent);
+      --dt-paging-button_border-current: 1px solid var(--accent);
+      --dt-paging-button_color-current: #fff;
+      --dt-paging-button_background-current-hover: #185fbc;
+      --dt-paging-button_border-current-hover: 1px solid #185fbc;
+      --dt-paging-button_color-current-hover: #fff;
+    }
+    .dt-container .dt-paging .dt-paging-button { min-height:36px; min-width:36px; font:inherit; font-size:14px; }
+
+    /* ===== Visual renovado ===== */
+    :root { --sombra: 0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.06); }
+    main { max-width:1100px; margin:28px auto 56px; gap:20px; }
+    .pagina-topo { display:grid; gap:2px; }
+    .titulo-pagina { font-size:28px; letter-spacing:-.02em; }
+    .subtitulo { margin:0; color:var(--muted); }
+    .card { border-radius:16px; box-shadow:var(--sombra); padding:24px; }
+    .aba { display:grid; gap:20px; min-width:0; }
+    .aba.oculto { display:none; }
+
+    /* abas em segmento, com contagem */
+    .tabs { gap:4px; padding:4px; background:#e6edf6; border-radius:14px; width:max-content; max-width:100%; }
+    .tab { background:transparent; color:#4a5c75; padding:9px 16px; border-radius:10px; display:inline-flex; align-items:center; gap:8px; }
+    .tab:hover { background:rgba(255,255,255,.6); }
+    .tab.ativa { background:#fff; color:var(--accent); box-shadow:0 1px 3px rgba(16,24,40,.14); }
+    .tab-n, .contagem-lista { background:#d6e1ef; color:#3d5170; border-radius:999px; padding:1px 8px; font-size:12px; font-weight:700; line-height:1.5; }
+    .tab.ativa .tab-n { background:var(--accent); color:#fff; }
+    .tab-n:empty, .contagem-lista:empty { display:none; }
+
+    /* formulário */
+    .cartao-form { border-top:4px solid var(--accent); }
+    .cartao-form h2 { font-size:19px; margin-bottom:4px; }
+    .cartao-form .muted { margin-bottom:18px; }
+    form label { color:#33445c; }
+    form input, form select { padding:11px 12px; border-radius:10px; }
+    form input:focus, form select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,111,216,.15); }
+    button.primario { padding:11px 22px; border-radius:10px; box-shadow:0 1px 2px rgba(29,111,216,.35); }
+    button.primario:hover { background:#185fbc; }
+    button.secundario { padding:11px 20px; border-radius:10px; }
+
+    /* lista */
+    .cartao-cab { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .lista-titulo { margin:0; font-size:19px; display:flex; align-items:center; gap:10px; }
+    .dt-container .dt-layout-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; }
+    .dt-container .dt-layout-row:first-child { margin-bottom:14px; }
+    .dt-container .dt-layout-row:last-child { margin-top:14px; }
+    .dt-container .dt-layout-cell { padding:0; }
+    .dt-container .dt-search { display:block; }
+    .dt-container .dt-search label { display:none; }
+    div.dt-container div.dt-search input { margin:0; width:280px; max-width:100%; min-height:40px; border:1px solid var(--border); border-radius:10px; padding:8px 12px; background:#fff; font:inherit; }
+    div.dt-container div.dt-search input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,111,216,.15); }
+    .dt-container .dt-info { color:var(--muted); }
+
+    /* tabela */
+    table.dataTable { border-collapse:separate; border-spacing:0; }
+    table.dataTable thead th {
+      background:#f4f7fb; color:#52637a; font-size:12px; letter-spacing:.06em; text-align:left;
+      padding:12px; border-bottom:1px solid var(--border);
+    }
+    table.dataTable thead th:first-child { border-top-left-radius:10px; }
+    table.dataTable thead th:last-child { border-top-right-radius:10px; }
+    table.dataTable thead .dt-column-header { display:flex; flex-direction:row !important; justify-content:flex-start; align-items:center; gap:6px; }
+    table.dataTable th.dt-type-numeric, table.dataTable td.dt-type-numeric,
+    table.dataTable th.dt-right, table.dataTable td.dt-right { text-align:left; }
+    table.dataTable tbody td { padding:12px; border-bottom:1px solid #edf1f6; vertical-align:middle; text-align:left; }
+    table.dataTable tbody tr:last-child td { border-bottom:0; }
+    table.dataTable tbody tr:hover td { background:#f8fafd; }
+    table.dataTable tbody td:first-child { font-weight:650; font-variant-numeric:tabular-nums; }
+
+    /* status com indicador */
+    .badge { display:inline-flex; align-items:center; gap:6px; padding:3px 11px 3px 9px; }
+    .badge::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+
+    /* botões de ação por tipo */
+    td.acoes { gap:6px; align-items:center; }
+    button.pequeno { padding:6px 12px; font-weight:600; transition:background-color .12s ease, border-color .12s ease; }
+    button.pequeno.ok { color:#17794a; border-color:#bfe3cf; }
+    button.pequeno.ok:hover { background:#e9f7ef; border-color:#8fd0ac; }
+    button.pequeno.atencao { color:#8a5a00; border-color:#f0d9a8; }
+    button.pequeno.atencao:hover { background:#fff6e3; border-color:#e5c37d; }
+    button.pequeno.perigo { color:#b42318; border-color:#f1c2bd; }
+    button.pequeno.perigo:hover { background:#fdecea; border-color:#e8968d; }
+
+    /* lista vazia */
+    .vazio { text-align:center; padding:26px 12px; border:1px dashed var(--border); border-radius:12px; background:#fafcfe; }
+    .vazio.oculto { display:none; }
+
+    /* o DataTables desenha uma borda escura sob a última linha: a tabela já termina no rodapé */
+    div.dt-container table.dataTable > tbody > tr:last-child > * { border-bottom:0; }
+    div.dt-container table.dataTable > thead > tr > * { border-bottom:1px solid var(--border); }
+    @media (max-width: 600px) {
+      div.dt-container table.dataTable > tbody > tr:last-child > td { border-bottom:1px solid #eef2f7; }
+      div.dt-container table.dataTable > tbody > tr:last-child > td:last-child { border-bottom:0; }
+    }
+
+    @media (max-width: 900px) {
+      main { margin:16px auto 40px; }
+      .titulo-pagina { font-size:22px; }
+      .card { padding:16px; }
+      .tabs { width:auto; border-radius:12px; margin:0; padding:4px; mask-image:none; -webkit-mask-image:none; }
+      .tabs::after { display:none; }
+      div.dt-container div.dt-search input { width:100%; }
+      .dt-container .dt-layout-row { gap:10px; }
+      .dt-container .dt-layout-cell { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="pagina-topo">
+      <h1 class="titulo-pagina">Cadastros</h1>
+      <p class="subtitulo">Guichês, salas, especialidades, médicos e operadores do atendimento.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab ativa" data-aba="guiches" role="tab">Guichês <span class="tab-n" data-conta="guiches"></span></button>
+      <button class="tab" data-aba="salas" role="tab">Salas <span class="tab-n" data-conta="salas"></span></button>
+      <button class="tab" data-aba="especialidades" role="tab">Especialidades <span class="tab-n" data-conta="especialidades"></span></button>
+      <button class="tab" data-aba="medicos" role="tab">Médicos <span class="tab-n" data-conta="medicos"></span></button>
+      <button class="tab" data-aba="operadores" role="tab">Operadores <span class="tab-n" data-conta="operadores"></span></button>
+    </nav>
+
+    <div id="aviso" class="aviso" role="status"></div>
+
+    <!-- GUICHÊS -->
+    <section id="aba-guiches" class="aba">
+      <div class="card cartao-form">
+      <h2 id="titulo-guiche">Novo guichê</h2>
+      <p class="muted">Código: o número exibido na TV (ex.: 1 ou A3). Nome: como o guichê é conhecido pela equipe. Um guichê com paciente chamado não pode ser desativado.</p>
+      <form id="form-guiche" class="form-cadastro" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Código <input name="codigo" required maxlength="20" pattern="[A-Za-z0-9-]{1,20}" placeholder="ex.: 1 ou A3"></label>
+        <label>Nome <input name="nome" required minlength="2" maxlength="80" placeholder="ex.: Guichê principal"></label>
+        <div class="acoes">
+          <button class="primario" type="submit" id="btn-guiche">Cadastrar</button>
+          <button class="secundario oculto" type="button" data-cancelar="guiche">Cancelar</button>
+        </div>
+      </form>
+      </div>
+      <div class="card cartao-lista">
+        <div class="cartao-cab"><h2 class="lista-titulo">Guichês cadastrados <span class="contagem-lista" data-conta="guiches"></span></h2></div>
+      <p class="muted dica-rolagem">Deslize a tabela para o lado para ver todas as colunas.</p>
+      <div class="tabela-rolagem"><table><thead><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lista-guiches"></tbody></table></div>
+      <p id="vazio-guiches" class="vazio oculto">Nenhum guichê cadastrado.</p>
+      </div>
+    </section>
+
+    <!-- SALAS -->
+    <section id="aba-salas" class="aba oculto">
+      <div class="card cartao-form">
+      <h2 id="titulo-sala">Nova sala</h2>
+      <p class="muted">Código: identificação curta da sala (ex.: C-01). Nome: como a sala é conhecida pela equipe. O tipo define o uso da sala.</p>
+      <form id="form-sala" class="form-cadastro" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Código <input name="codigo" required maxlength="20" pattern="[A-Za-z0-9-]{1,20}" placeholder="ex.: C-01"></label>
+        <label>Nome <input name="nome" required minlength="2" maxlength="80" placeholder="ex.: Consultório 1"></label>
+        <label>Tipo
+          <select name="tipo" required>
+            <option value="CONSULTORIO">Consultório</option>
+            <option value="MEDICACAO">Medicação</option>
+            <option value="ADMINISTRATIVO">Administrativo</option>
+            <option value="TRIAGEM">Triagem</option>
+            <option value="OUTRA">Outra</option>
+          </select>
+        </label>
+        <div class="acoes">
+          <button class="primario" type="submit" id="btn-sala">Cadastrar</button>
+          <button class="secundario oculto" type="button" data-cancelar="sala">Cancelar</button>
+        </div>
+      </form>
+      </div>
+      <div class="card cartao-lista">
+        <div class="cartao-cab"><h2 class="lista-titulo">Salas cadastradas <span class="contagem-lista" data-conta="salas"></span></h2></div>
+      <p class="muted dica-rolagem">Deslize a tabela para o lado para ver todas as colunas.</p>
+      <div class="tabela-rolagem"><table><thead><tr><th>Código</th><th>Nome</th><th>Tipo</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lista-salas"></tbody></table></div>
+      <p id="vazio-salas" class="vazio oculto">Nenhuma sala cadastrada.</p>
+      </div>
+    </section>
+
+    <!-- ESPECIALIDADES -->
+    <section id="aba-especialidades" class="aba oculto">
+      <div class="card cartao-form">
+      <h2 id="titulo-especialidade">Nova especialidade</h2>
+      <p class="muted">A triagem escolhe a especialidade do paciente, e só os médicos dela chamam esses pacientes. Para retirar uma especialidade da triagem, desative-a.</p>
+      <form id="form-especialidade" class="form-cadastro" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Código <input name="codigo" required maxlength="20" pattern="[A-Za-z0-9-]{1,20}" placeholder="ex.: CARD"></label>
+        <label>Nome <input name="nome" required minlength="2" maxlength="80" placeholder="ex.: Cardiologia"></label>
+        <div class="acoes">
+          <button class="primario" type="submit" id="btn-especialidade">Cadastrar</button>
+          <button class="secundario oculto" type="button" data-cancelar="especialidade">Cancelar</button>
+        </div>
+      </form>
+      </div>
+      <div class="card cartao-lista">
+        <div class="cartao-cab"><h2 class="lista-titulo">Especialidades cadastradas <span class="contagem-lista" data-conta="especialidades"></span></h2></div>
+      <p class="muted dica-rolagem">Deslize a tabela para o lado para ver todas as colunas.</p>
+      <div class="tabela-rolagem"><table><thead><tr><th>Código</th><th>Nome</th><th>Uso</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lista-especialidades"></tbody></table></div>
+      <p id="vazio-especialidades" class="vazio oculto">Nenhuma especialidade cadastrada.</p>
+      </div>
+    </section>
+
+    <!-- MÉDICOS -->
+    <section id="aba-medicos" class="aba oculto">
+      <div class="card cartao-form">
+      <h2 id="titulo-medico">Novo médico</h2>
+      <p class="muted">O médico atende uma especialidade e fica na sala escolhida. A TV mostra o nome e a sala quando ele chama um paciente.</p>
+      <form id="form-medico" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Nome <input name="nome" maxlength="80" required placeholder="ex.: Dra. Ana Souza"></label>
+        <label>CRM <input name="crm" maxlength="20" placeholder="ex.: 12345-SP"></label>
+        <label>Especialidade
+          <select name="especialidadeId" required><option value="">— escolha —</option></select>
+        </label>
+        <label>Sala
+          <select name="salaId"><option value="">— sem sala —</option></select>
+        </label>
+        <div class="acoes">
+          <button class="primario" type="submit" id="btn-medico">Cadastrar</button>
+          <button class="secundario oculto" type="button" data-cancelar="medico">Cancelar</button>
+        </div>
+      </form>
+      </div>
+      <div class="card cartao-lista">
+        <div class="cartao-cab"><h2 class="lista-titulo">Médicos cadastrados <span class="contagem-lista" data-conta="medicos"></span></h2></div>
+      <p class="muted dica-rolagem">Deslize a tabela para o lado para ver todas as colunas.</p>
+      <div class="tabela-rolagem"><table><thead><tr><th>Nome</th><th>CRM</th><th>Sala</th><th>Especialidade</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lista-medicos"></tbody></table></div>
+      <p id="vazio-medicos" class="vazio oculto">Nenhum médico cadastrado.</p>
+      </div>
+    </section>
+    <!-- OPERADORES (somente administrador) -->
+    <section id="aba-operadores" class="aba oculto">
+      <div class="card cartao-form">
+      <h2 id="titulo-operador">Novo operador</h2>
+      <p class="muted">Operadores entram com usuário e senha. O papel define o que cada um pode fazer. O papel Médico precisa estar ligado a um médico cadastrado.</p>
+      <form id="form-operador" autocomplete="off">
+        <input type="hidden" name="id">
+        <label>Usuário <input name="usuario" required minlength="3" maxlength="30" placeholder="ex.: maria.recepcao" pattern="[a-z0-9._-]{3,30}"></label>
+        <label>Nome <input name="nome" required minlength="2" maxlength="80"></label>
+        <label>Papel
+          <select name="papel" required>
+            <option value="RECEPCAO">Recepção</option>
+            <option value="TRIAGEM">Triagem</option>
+            <option value="MEDICO">Médico</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </label>
+        <label>Médico (só para o papel Médico)
+          <select name="medicoId"><option value="">— nenhum —</option></select>
+        </label>
+        <label>Senha <input name="senha" type="password" minlength="8" maxlength="200" autocomplete="new-password" required placeholder="mínimo 8 caracteres"></label>
+        <div class="acoes">
+          <button class="primario" type="submit" id="btn-operador">Cadastrar</button>
+          <button class="secundario oculto" type="button" data-cancelar="operador">Cancelar</button>
+        </div>
+      </form>
+      </div>
+      <div class="card cartao-lista">
+        <div class="cartao-cab"><h2 class="lista-titulo">Operadores cadastrados <span class="contagem-lista" data-conta="operadores"></span></h2></div>
+      <p class="muted dica-rolagem">Deslize a tabela para o lado para ver todas as colunas.</p>
+      <div class="tabela-rolagem"><table><thead><tr><th>Usuário</th><th>Nome</th><th>Papel</th><th>Médico</th><th>Status</th><th></th></tr></thead>
+        <tbody id="lista-operadores"></tbody></table></div>
+      <p id="vazio-operadores" class="vazio oculto">Nenhum operador cadastrado.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirmação de ações (excluir, ativar, desativar). O motivo de uma recusa aparece aqui dentro. -->
+  <div id="modal-fundo" class="modal-fundo oculto">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-describedby="modal-texto">
+      <h2 id="modal-titulo">Confirmar ação</h2>
+      <p id="modal-texto"></p>
+      <p id="modal-erro" class="aviso" role="alert"></p>
+      <div class="modal-acoes">
+        <button type="button" class="secundario" id="modal-cancelar">Cancelar</button>
+        <button type="button" class="perigo-btn" id="modal-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/assets/menu.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/datatables.net/3.1.2/dataTables.min.js" integrity="sha512-EQ/nG4MQptmOBvhC0Uvspkpjv7tAm0NFgL1DZon7qzXYZm1ITQ5G+/wFyQ6DFtv+9ZdsBQl0B//EZ/jyCueqOw==" crossorigin="anonymous"></script>
+  <script src="/operador/operador.js"></script>
+  <script>
+    const OPERADOR = 'cadastro';
+    const TIPOS = { TRIAGEM: 'Triagem', CONSULTORIO: 'Consultório', MEDICACAO: 'Medicação', ADMINISTRATIVO: 'Administrativo', OUTRA: 'Outra' };
+    const $ = (id) => document.getElementById(id);
+    const estado = { guiches: [], salas: [], especialidades: [] };
+
+    function avisar(msg, tipo) {
+      const a = $('aviso');
+      a.textContent = msg;
+      a.className = 'aviso ' + tipo;
+      clearTimeout(avisar.t);
+      avisar.t = setTimeout(() => { a.className = 'aviso'; }, 5000);
+    }
+
+    async function api(metodo, caminho, corpo) {
+      const r = await fetch(caminho, {
+        method: metodo,
+        headers: { 'content-type': 'application/json', 'x-operador': OPERADOR },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+      });
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((dados.error && dados.error.message) || 'Erro ao salvar.');
+      return dados;
+    }
+
+    // --- abas ---------------------------------------------------------------
+    document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((t) => t.classList.remove('ativa'));
+      b.classList.add('ativa');
+      const aba = b.dataset.aba;
+      $('aba-guiches').classList.toggle('oculto', aba !== 'guiches');
+      $('aba-salas').classList.toggle('oculto', aba !== 'salas');
+      $('aba-medicos').classList.toggle('oculto', aba !== 'medicos');
+      $('aba-especialidades').classList.toggle('oculto', aba !== 'especialidades');
+      $('aba-operadores').classList.toggle('oculto', aba !== 'operadores');
+      // tabela escondida calcula as colunas errado: recalcula ao mostrar
+      Object.values(TABELAS_DT).forEach((dt) => dt.columns.adjust());
+    }));
+
+    // --- guichês e salas: um só fluxo, parametrizado por entidade -----------------
+    // botão pequeno das tabelas (usado por guichês, salas, médicos e operadores)
+    // Nota para cadastro com histórico: ele será arquivado (sai das listas, o histórico fica)
+    function notaHistorico() {
+      const s = document.createElement('small');
+      s.className = 'muted';
+      s.style.cssText = 'margin:0;align-self:center';
+      s.textContent = 'Tem histórico: será arquivado.';
+      return s;
+    }
+
+    function botao(texto, fn, variante) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pequeno' + (variante ? ' ' + variante : '');
+      b.textContent = texto;
+      b.addEventListener('click', fn);
+      return b;
+    }
+
+    const TIPO_SALA = { TRIAGEM: 'Triagem', CONSULTORIO: 'Consultório', MEDICACAO: 'Medicação', ADMINISTRATIVO: 'Administrativo', OUTRA: 'Outra' };
+    const C_GUICHES = {
+      chave: 'guiches', nome: 'guichê', endpoint: '/api/guiches',
+      form: 'form-guiche', titulo: 'titulo-guiche', btn: 'btn-guiche', lista: 'lista-guiches', vazio: 'vazio-guiches',
+      tipoDe: () => 'Recepção',
+      ttl: { novo: 'Novo guichê', editar: 'Editar guichê ', salvar: 'Salvar alterações', cadastrar: 'Cadastrar' },
+    };
+    const C_SALAS = {
+      chave: 'salas', nome: 'sala', endpoint: '/api/salas',
+      form: 'form-sala', titulo: 'titulo-sala', btn: 'btn-sala', lista: 'lista-salas', vazio: 'vazio-salas',
+      tipoDe: (s) => TIPO_SALA[s.tipo] || s.tipo,
+      ttl: { novo: 'Nova sala', editar: 'Editar sala ', salvar: 'Salvar alterações', cadastrar: 'Cadastrar' },
+    };
+    const C_ESPECIALIDADES = {
+      chave: 'especialidades', nome: 'especialidade', endpoint: '/api/especialidades',
+      form: 'form-especialidade', titulo: 'titulo-especialidade', btn: 'btn-especialidade', lista: 'lista-especialidades', vazio: 'vazio-especialidades',
+      tipoDe: () => 'Fila médica',
+      ttl: { novo: 'Nova especialidade', editar: 'Editar especialidade ', salvar: 'Salvar alterações', cadastrar: 'Cadastrar' },
+    };
+    const capitalizar = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+    function renderCadastro(c) {
+      const tb = $(c.lista);
+      const linhas = [];
+      estado[c.chave].forEach((item) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td>';
+        tr.children[0].textContent = item.codigo;
+        tr.children[1].textContent = item.nome || '—';
+        tr.children[2].textContent = c.tipoDe(item);
+        tr.children[3].innerHTML = '<span class="badge ' + (item.ativo ? 'on' : 'off') + '">' + (item.ativo ? 'Ativo' : 'Inativo') + '</span>';
+        const acoes = document.createElement('td');
+        acoes.className = 'acoes';
+        acoes.append(
+          botao('Editar', () => editarCadastro(c, item)),
+          botao(item.ativo ? 'Desativar' : 'Ativar', () => alternarCadastro(c, item), item.ativo ? 'atencao' : 'ok'),
+          botao('Excluir', () => excluirCadastro(c, item), 'perigo'),
+        );
+        if (item.temHistorico && !item.ativo) acoes.append(notaHistorico());
+        tr.children[4].replaceWith(acoes);
+        linhas.push(tr);
+      });
+      $(c.vazio).classList.toggle('oculto', estado[c.chave].length > 0);
+      atualizarTabela(tb, linhas);
+    }
+
+    function editarCadastro(c, item) {
+      const f = $(c.form);
+      f.id.value = item.id;
+      f.codigo.value = item.codigo;
+      f.nome.value = item.nome || '';
+      if (f.tipo) f.tipo.value = item.tipo;
+      $(c.titulo).textContent = c.ttl.editar + item.codigo;
+      $(c.btn).textContent = c.ttl.salvar;
+      f.querySelector('[data-cancelar]').classList.remove('oculto');
+      f.codigo.focus();
+    }
+
+    function limparCadastro(c) {
+      const f = $(c.form);
+      f.reset();
+      f.id.value = '';
+      $(c.titulo).textContent = c.ttl.novo;
+      $(c.btn).textContent = c.ttl.cadastrar;
+      f.querySelector('[data-cancelar]').classList.add('oculto');
+    }
+
+    function alternarCadastro(c, item) {
+      const verbo = item.ativo ? 'Desativar' : 'Ativar';
+      abrirModal({
+        titulo: verbo + ' ' + c.nome + ' ' + item.codigo + '?',
+        texto: item.ativo ? 'Ele deixará de ser usado até ser ativado de novo.' : 'Ele volta a ficar disponível para uso.',
+        rotulo: verbo,
+        perigo: item.ativo,
+        acao: async () => {
+          await api('PATCH', c.endpoint + '/' + item.id, { ativo: !item.ativo });
+          avisar(capitalizar(c.nome) + ' ' + item.codigo + (item.ativo ? ' desativado.' : ' ativado.'), 'ok');
+          await carregarCadastro(c);
+        },
+      });
+    }
+
+    // Mesmo formato de envio para as duas entidades: código em maiúsculas, nome e (sala) tipo
+    function corpoCadastro(c, f) {
+      const corpo = { codigo: f.codigo.value.trim().toUpperCase(), nome: f.nome.value.trim() };
+      if (c.chave === 'salas') corpo.tipo = f.tipo.value;
+      return corpo;
+    }
+
+    async function salvarCadastro(c, ev) {
+      ev.preventDefault();
+      const f = ev.target;
+      const editando = !!f.id.value;
+      try {
+        if (editando) await api('PATCH', c.endpoint + '/' + f.id.value, corpoCadastro(c, f));
+        else await api('POST', c.endpoint, corpoCadastro(c, f));
+        avisar(capitalizar(c.nome) + (editando ? ' atualizado(a).' : ' cadastrado(a).'), 'ok');
+        limparCadastro(c);
+        await carregarCadastro(c);
+      } catch (e) { avisar(e.message, 'erro'); }
+    }
+
+    async function carregarCadastro(c) {
+      const d = await api('GET', c.endpoint);
+      estado[c.chave] = d.itens;
+      renderCadastro(c);
+      // o formulário de médicos mostra só especialidades ativas: atualiza ao mudar a lista
+      if (c.chave === 'especialidades') preencherEspecialidadesNoFormMedico();
+    }
+
+    $('form-guiche').addEventListener('submit', (ev) => salvarCadastro(C_GUICHES, ev));
+    $('form-sala').addEventListener('submit', (ev) => salvarCadastro(C_SALAS, ev));
+    $('form-especialidade').addEventListener('submit', (ev) => salvarCadastro(C_ESPECIALIDADES, ev));
+    document.querySelectorAll('[data-cancelar="guiche"]').forEach((b) => b.addEventListener('click', () => limparCadastro(C_GUICHES)));
+    document.querySelectorAll('[data-cancelar="sala"]').forEach((b) => b.addEventListener('click', () => limparCadastro(C_SALAS)));
+    document.querySelectorAll('[data-cancelar="especialidade"]').forEach((b) => b.addEventListener('click', () => limparCadastro(C_ESPECIALIDADES)));
+
+    // nomes usados pelo restante da tela (médicos, inicialização)
+    const carregarGuiches = () => carregarCadastro(C_GUICHES);
+    const carregarSalas = () => carregarCadastro(C_SALAS);
+    const carregarEspecialidades = () => carregarCadastro(C_ESPECIALIDADES);
+
+    // --- médicos ----------------------------------------------------------------
+    function preencherEspecialidadesNoFormMedico() {
+      const sel = document.querySelector('#form-medico select[name=especialidadeId]');
+      const atual = sel.value;
+      sel.innerHTML = '<option value="">— escolha —</option>';
+      estado.especialidades.filter((e) => e.ativo).forEach((e) => {
+        const o = document.createElement('option');
+        o.value = e.id;
+        o.textContent = e.nome;
+        sel.appendChild(o);
+      });
+      sel.value = atual;
+    }
+
+    function preencherSalasNoFormMedico() {
+      const sel = document.querySelector('#form-medico select[name=salaId]');
+      const atual = sel.value;
+      sel.innerHTML = '<option value="">— sem sala —</option>';
+      estado.salas.filter((s) => s.ativo).forEach((s) => {
+        const o = document.createElement('option');
+        o.value = s.id;
+        o.textContent = s.codigo + ' · ' + s.nome;
+        sel.appendChild(o);
+      });
+      sel.value = atual;
+    }
+
+    function renderMedicos() {
+      const tb = $('lista-medicos');
+      const linhas = [];
+      estado.medicos.forEach((m) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>';
+        tr.children[0].textContent = m.nome;
+        tr.children[1].textContent = m.crm || '—';
+        tr.children[2].textContent = m.salaNome || '—';
+        tr.children[3].textContent = m.especialidadeNome || '—';
+        tr.children[4].innerHTML = '<span class="badge ' + (m.ativo ? 'on' : 'off') + '">' + (m.ativo ? 'Ativo' : 'Inativo') + '</span>';
+        const acoes = document.createElement('td');
+        acoes.className = 'acoes';
+        acoes.append(
+          botao('Editar', () => editarMedico(m)),
+          botao(m.ativo ? 'Desativar' : 'Ativar', () => alternarMedico(m), m.ativo ? 'atencao' : 'ok'),
+          botao('Excluir', () => excluirMedico(m), 'perigo'),
+        );
+        if (m.temHistorico && !m.ativo) acoes.append(notaHistorico());
+        tr.children[5].replaceWith(acoes);
+        linhas.push(tr);
+      });
+      $('vazio-medicos').classList.toggle('oculto', estado.medicos.length > 0);
+      atualizarTabela(tb, linhas);
+    }
+
+    function editarMedico(m) {
+      const f = $('form-medico');
+      preencherSalasNoFormMedico();
+      preencherEspecialidadesNoFormMedico();
+      f.id.value = m.id;
+      f.nome.value = m.nome;
+      f.crm.value = m.crm || '';
+      f.especialidadeId.value = m.especialidadeId || '';
+      f.salaId.value = m.salaId || '';
+      $('titulo-medico').textContent = 'Editar médico';
+      $('btn-medico').textContent = 'Salvar alterações';
+      f.querySelector('[data-cancelar="medico"]').classList.remove('oculto');
+      f.nome.focus();
+    }
+
+    function limparMedico() {
+      const f = $('form-medico');
+      f.reset();
+      f.id.value = '';
+      preencherSalasNoFormMedico();
+      preencherEspecialidadesNoFormMedico();
+      $('titulo-medico').textContent = 'Novo médico';
+      $('btn-medico').textContent = 'Cadastrar';
+      f.querySelector('[data-cancelar="medico"]').classList.add('oculto');
+    }
+
+    function alternarMedico(m) {
+      const verbo = m.ativo ? 'Desativar' : 'Ativar';
+      abrirModal({
+        titulo: verbo + ' o médico ' + m.nome + '?',
+        texto: m.ativo ? 'Ele deixará de receber pacientes até ser ativado de novo.' : 'Ele volta a receber pacientes da sua especialidade.',
+        rotulo: verbo,
+        perigo: m.ativo,
+        acao: async () => {
+          await api('PATCH', '/api/medicos/' + m.id, { ativo: !m.ativo });
+          avisar('Médico ' + (m.ativo ? 'desativado.' : 'ativado.'), 'ok');
+          await carregarMedicos();
+        },
+      });
+    }
+
+    $('form-medico').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      const corpo = {
+        nome: f.nome.value.trim(),
+        crm: f.crm.value.trim() || null,
+        especialidadeId: f.especialidadeId.value || null,
+        salaId: f.salaId.value || null,
+      };
+      try {
+        if (f.id.value) {
+          // na edição, CRM vazio não é enviado (a API aceita só texto para alterar o CRM)
+          if (!corpo.crm) delete corpo.crm;
+          await api('PATCH', '/api/medicos/' + f.id.value, corpo);
+          avisar('Médico atualizado.', 'ok');
+        } else {
+          await api('POST', '/api/medicos', corpo);
+          avisar('Médico cadastrado.', 'ok');
+        }
+        limparMedico();
+        await carregarMedicos();
+      } catch (e) { avisar(e.message, 'erro'); }
+    });
+
+    async function carregarMedicos() {
+      const d = await api('GET', '/api/medicos');
+      estado.medicos = d.itens;
+      renderMedicos();
+    }
+
+    // --- operadores (administrador) ----------------------------------------------
+    const PAPEL_ROTULO = { RECEPCAO: 'Recepção', TRIAGEM: 'Triagem', MEDICO: 'Médico', ADMIN: 'Administrador' };
+    estado.operadores = [];
+
+    function preencherMedicosNoFormOperador() {
+      const sel = document.querySelector('#form-operador select[name=medicoId]');
+      const atual = sel.value;
+      sel.innerHTML = '<option value="">— nenhum —</option>';
+      estado.medicos.forEach((m) => {
+        const o = document.createElement('option');
+        o.value = m.id;
+        o.textContent = m.nome + (m.ativo ? '' : ' (inativo)');
+        sel.appendChild(o);
+      });
+      sel.value = atual;
+    }
+
+    function renderOperadores() {
+      const tb = $('lista-operadores');
+      const linhas = [];
+      estado.operadores.forEach((o) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>';
+        tr.children[0].textContent = o.usuario;
+        tr.children[1].textContent = o.nome;
+        tr.children[2].textContent = PAPEL_ROTULO[o.papel] || o.papel;
+        tr.children[3].textContent = o.medicoNome || '—';
+        tr.children[4].innerHTML = '<span class="badge ' + (o.ativo ? 'on' : 'off') + '">' + (o.ativo ? 'Ativo' : 'Inativo') + '</span>';
+        const acoes = document.createElement('td');
+        acoes.className = 'acoes';
+        acoes.append(
+          botao('Editar', () => editarOperador(o)),
+          botao('Redefinir senha', () => redefinirSenhaOperador(o)),
+          botao(o.ativo ? 'Desativar' : 'Ativar', () => alternarOperador(o), o.ativo ? 'atencao' : 'ok'),
+          botao('Excluir', () => excluirOperador(o), 'perigo'),
+        );
+        tr.children[5].replaceWith(acoes);
+        linhas.push(tr);
+      });
+      $('vazio-operadores').classList.toggle('oculto', estado.operadores.length > 0);
+      atualizarTabela(tb, linhas);
+    }
+
+    function editarOperador(o) {
+      const f = $('form-operador');
+      preencherMedicosNoFormOperador();
+      f.id.value = o.id;
+      f.usuario.value = o.usuario;
+      f.usuario.disabled = true; // o usuário de login não muda
+      f.nome.value = o.nome;
+      f.papel.value = o.papel;
+      f.medicoId.value = o.medicoId || '';
+      f.senha.value = '';
+      f.senha.required = false;
+      f.senha.placeholder = 'deixe em branco para manter a senha';
+      $('titulo-operador').textContent = 'Editar operador ' + o.usuario;
+      $('btn-operador').textContent = 'Salvar alterações';
+      f.querySelector('[data-cancelar="operador"]').classList.remove('oculto');
+      f.nome.focus();
+    }
+
+    function limparOperador() {
+      const f = $('form-operador');
+      f.reset();
+      f.id.value = '';
+      f.usuario.disabled = false;
+      f.senha.required = true;
+      f.senha.placeholder = 'mínimo 8 caracteres';
+      preencherMedicosNoFormOperador();
+      $('titulo-operador').textContent = 'Novo operador';
+      $('btn-operador').textContent = 'Cadastrar';
+      f.querySelector('[data-cancelar="operador"]').classList.add('oculto');
+    }
+
+    function alternarOperador(o) {
+      const verbo = o.ativo ? 'Desativar' : 'Ativar';
+      abrirModal({
+        titulo: verbo + ' o operador ' + o.usuario + '?',
+        texto: o.ativo ? 'Ele perde o acesso ao sistema na hora, inclusive as sessões abertas.' : 'Ele volta a conseguir entrar com o usuário e a senha atuais.',
+        rotulo: verbo,
+        perigo: o.ativo,
+        acao: async () => {
+          await api('PATCH', '/api/operadores/' + o.id, { ativo: !o.ativo });
+          avisar('Operador ' + o.usuario + (o.ativo ? ' desativado.' : ' ativado.'), 'ok');
+          await carregarOperadores();
+        },
+      });
+    }
+
+    async function redefinirSenhaOperador(o) {
+      const nova = prompt('Nova senha para ' + o.usuario + ' (mínimo 8 caracteres):');
+      if (nova === null) return;
+      try {
+        await api('PATCH', '/api/operadores/' + o.id, { senha: nova });
+        avisar('Senha de ' + o.usuario + ' redefinida.', 'ok');
+      } catch (e) { avisar(e.message, 'erro'); }
+    }
+
+    $('form-operador').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      try {
+        if (f.id.value) {
+          const corpo = { nome: f.nome.value.trim(), papel: f.papel.value, medicoId: f.medicoId.value || null };
+          if (f.senha.value) corpo.senha = f.senha.value;
+          await api('PATCH', '/api/operadores/' + f.id.value, corpo);
+          avisar('Operador atualizado.', 'ok');
+        } else {
+          await api('POST', '/api/operadores', {
+            usuario: f.usuario.value.trim().toLowerCase(),
+            nome: f.nome.value.trim(),
+            papel: f.papel.value,
+            medicoId: f.medicoId.value || null,
+            senha: f.senha.value,
+          });
+          avisar('Operador cadastrado.', 'ok');
+        }
+        limparOperador();
+        await carregarOperadores();
+      } catch (e) { avisar(e.message, 'erro'); }
+    });
+
+    async function carregarOperadores() {
+      const d = await api('GET', '/api/operadores');
+      estado.operadores = d.itens;
+      renderOperadores();
+    }
+
+    document.querySelectorAll('[data-cancelar="operador"]').forEach((b) => b.addEventListener('click', limparOperador));
+
+    // Só o administrador entra nesta tela
+    window.Operador.carregarSessao(['ADMIN']).then(() => {
+      iniciarTabelas();
+      estado.medicos = [];
+      carregarGuiches().catch((e) => avisar(e.message, 'erro'));
+      carregarSalas().then(() => preencherSalasNoFormMedico()).catch((e) => avisar(e.message, 'erro'));
+      carregarEspecialidades().catch((e) => avisar(e.message, 'erro'));
+      carregarMedicos().then(preencherMedicosNoFormOperador).catch((e) => avisar(e.message, 'erro'));
+      carregarOperadores().catch((e) => avisar(e.message, 'erro'));
+    }).catch(() => {});
+  
+    // --- exclusão (somente desativados) e busca --------------------------------
+    // Modal de confirmação: uma só caixa para todas as ações. Se o servidor recusar
+    // (ex.: cadastro com histórico de atendimentos), o motivo aparece dentro do modal.
+    let modalAcao = null;
+    let modalFoco = null;
+
+    function setErroModal(msg) {
+      const e = $('modal-erro');
+      e.textContent = msg || '';
+      e.classList.toggle('erro', !!msg);
+    }
+
+    function abrirModal(opcoes) {
+      modalAcao = opcoes.acao;
+      modalFoco = document.activeElement;
+      $('modal-titulo').textContent = opcoes.titulo;
+      $('modal-texto').textContent = opcoes.texto;
+      const ok = $('modal-ok');
+      ok.textContent = opcoes.rotulo;
+      ok.className = opcoes.perigo ? 'perigo-btn' : 'primario';
+      ok.disabled = false;
+      setErroModal('');
+      $('modal-fundo').classList.remove('oculto');
+      $('modal-cancelar').focus();
+    }
+
+    function fecharModal() {
+      $('modal-fundo').classList.add('oculto');
+      modalAcao = null;
+      if (modalFoco) modalFoco.focus();
+    }
+
+    $('modal-cancelar').addEventListener('click', fecharModal);
+    $('modal-fundo').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) fecharModal(); });
+    $('modal-ok').addEventListener('click', async () => {
+      if (!modalAcao) return;
+      const botao = $('modal-ok');
+      botao.disabled = true;
+      setErroModal('');
+      try {
+        await modalAcao();
+        fecharModal();
+      } catch (e) {
+        setErroModal(e.message);
+        botao.disabled = false;
+      }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if ($('modal-fundo').classList.contains('oculto')) return;
+      if (ev.key === 'Escape') { fecharModal(); return; }
+      if (ev.key === 'Tab') {
+        // mantém o foco dentro do modal
+        const botoes = [$('modal-cancelar'), $('modal-ok')].filter((b) => !b.disabled);
+        const primeiro = botoes[0];
+        const ultimo = botoes[botoes.length - 1];
+        if (ev.shiftKey && document.activeElement === primeiro) { ev.preventDefault(); ultimo.focus(); }
+        else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primeiro.focus(); }
+      }
+    });
+
+    // Excluir está em todos os itens. O servidor só remove cadastro desativado, então um item ativo é
+    // desativado primeiro (e se o servidor recusar, por exemplo guichê com paciente chamado, o motivo
+    // aparece no modal). Com histórico de atendimentos, o cadastro é arquivado: sai das listas e o
+    // histórico fica. Sem histórico, é apagado de vez.
+    const AVISO_ATIVO = 'Ele está ativo e será desativado antes. ';
+
+    function excluirCadastro(c, item) {
+      const arquivar = !!item.temHistorico;
+      abrirModal({
+        titulo: (arquivar ? 'Arquivar ' : 'Excluir ') + c.nome + ' ' + item.codigo + '?',
+        texto: (item.ativo ? AVISO_ATIVO : '') + (arquivar
+          ? 'Este cadastro tem histórico de atendimentos. Ele sai das listas, mas o histórico é mantido.'
+          : 'O cadastro será removido permanentemente. Esta ação não pode ser desfeita.'),
+        rotulo: arquivar ? 'Arquivar' : 'Excluir',
+        perigo: true,
+        acao: async () => {
+          if (item.ativo) await api('PATCH', c.endpoint + '/' + item.id, { ativo: false });
+          const r = await api('DELETE', c.endpoint + '/' + item.id);
+          avisar(capitalizar(c.nome) + ' ' + item.codigo + (r.arquivado ? ' arquivado(a). O histórico foi mantido.' : ' excluído(a).'), 'ok');
+          await carregarCadastro(c);
+        },
+      });
+    }
+
+    function excluirMedico(m) {
+      const arquivar = !!m.temHistorico;
+      abrirModal({
+        titulo: (arquivar ? 'Arquivar o médico ' : 'Excluir o médico ') + m.nome + '?',
+        texto: (m.ativo ? AVISO_ATIVO : '') + (arquivar
+          ? 'Este médico tem atendimentos ou login de operador. Ele sai das listas, mas o histórico é mantido.'
+          : 'O cadastro será removido permanentemente. Esta ação não pode ser desfeita.'),
+        rotulo: arquivar ? 'Arquivar' : 'Excluir',
+        perigo: true,
+        acao: async () => {
+          if (m.ativo) await api('PATCH', '/api/medicos/' + m.id, { ativo: false });
+          const r = await api('DELETE', '/api/medicos/' + m.id);
+          avisar(r.arquivado ? 'Médico arquivado. O histórico foi mantido.' : 'Médico excluído.', 'ok');
+          await carregarMedicos();
+        },
+      });
+    }
+
+    function excluirOperador(o) {
+      abrirModal({
+        titulo: 'Excluir o operador ' + o.usuario + '?',
+        texto: (o.ativo ? AVISO_ATIVO : '') + 'O login será removido permanentemente. Esta ação não pode ser desfeita.',
+        rotulo: 'Excluir',
+        perigo: true,
+        acao: async () => {
+          if (o.ativo) await api('PATCH', '/api/operadores/' + o.id, { ativo: false });
+          await api('DELETE', '/api/operadores/' + o.id);
+          avisar('Operador ' + o.usuario + ' excluído.', 'ok');
+          await carregarOperadores();
+        },
+      });
+    }
+
+    // --- tabelas (DataTables): ordenação, paginação e busca ----------------------
+    // Os renders montam as linhas e entregam ao DataTables, que cuida do resto.
+    // Se a biblioteca não carregar (CDN fora do ar), as linhas aparecem todas, sem paginação.
+    const TABELAS = ['lista-guiches', 'lista-salas', 'lista-especialidades', 'lista-medicos', 'lista-operadores'];
+    const TABELAS_DT = {};
+    const DT_IDIOMA = {
+      search: '_INPUT_',
+      searchPlaceholder: 'Buscar…',
+      lengthMenu: 'Mostrar _MENU_ por página',
+      info: 'Mostrando _START_ a _END_ de _TOTAL_',
+      infoEmpty: 'Nenhum registro',
+      infoFiltered: '(filtrado de _MAX_ no total)',
+      zeroRecords: 'Nenhum resultado encontrado',
+      emptyTable: '',
+      paginate: { first: 'Primeiro', previous: 'Anterior', next: 'Próximo', last: 'Último' },
+      aria: { sortAscending: ': ordenar crescente', sortDescending: ': ordenar decrescente' },
+    };
+
+    function iniciarTabelas() {
+      if (typeof DataTable === 'undefined') return;
+      TABELAS.forEach((id) => {
+        const tabela = document.getElementById(id).closest('table');
+        TABELAS_DT[id] = new DataTable(tabela, {
+          order: [],
+          pageLength: 10,
+          lengthMenu: [10, 25, 50, 100],
+          autoWidth: false,
+          columnDefs: [{ orderable: false, targets: -1 }],
+          layout: { topStart: 'search', topEnd: 'pageLength', bottomStart: 'info', bottomEnd: 'paging' },
+          language: DT_IDIOMA,
+        });
+      });
+    }
+
+    // Preenche a tabela com as linhas do render. Também grava o nome do campo em cada célula
+    // (usado no cartão do celular), tirado do cabeçalho da própria tabela.
+    function atualizarTabela(tb, linhas) {
+      const nomes = Array.from(tb.closest('table').querySelectorAll('thead th')).map((th) => th.textContent.trim());
+      linhas.forEach((tr) => {
+        Array.from(tr.children).forEach((td, i) => { td.dataset.label = nomes[i] || ''; });
+      });
+      const dt = TABELAS_DT[tb.id];
+      if (dt) {
+        dt.clear();
+        dt.rows.add(linhas);
+        dt.draw(false);
+      } else {
+        tb.innerHTML = '';
+        linhas.forEach((tr) => tb.appendChild(tr));
+      }
+      atualizarContagens();
+    }
+
+    // Quantidade de itens de cada cadastro, nas abas e no título de cada lista
+    function atualizarContagens() {
+      document.querySelectorAll('[data-conta]').forEach((el) => {
+        const lista = estado[el.dataset.conta];
+        el.textContent = lista ? lista.length : '';
+      });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d7fd8'/%3E%3C/svg%3E">
+  <title>Painel de chamadas</title>
+  <style>
+    :root {
+      --bg: #0b1d30; --panel: #12304f; --panel2: #184066; --text: #f4f8fc; --muted: #9db7d1;
+      --accent: #ffc83d; --ok: #3ddc97; --alert: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); overflow: hidden;
+      display: grid; grid-template-rows: auto 1fr auto;
+    }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 24px; background: var(--panel); border-bottom: 1px solid var(--panel2);
+    }
+    header h1 { margin: 0; font-size: clamp(18px, 1.8vw, 26px); font-weight: 700; letter-spacing: .5px; line-height: 1.2; }
+    .relogio { font-size: clamp(18px, 1.8vw, 26px); font-variant-numeric: tabular-nums; color: var(--muted); line-height: 1.2; }
+    #conexao { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #3a1f1f; color: var(--alert); margin-left: 12px; }
+    #conexao.online { background: #173b2d; color: var(--ok); }
+
+    main {
+      display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; padding: 24px 32px; min-height: 0;
+    }
+
+    /* Chamada atual */
+    #chamada {
+      background: var(--panel); border-radius: 24px; padding: 32px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+      border: 3px solid transparent; min-height: 0;
+    }
+    #chamada.piscar { animation: destaque 1.2s ease-in-out 4; }
+    @keyframes destaque {
+      0%, 100% { border-color: transparent; box-shadow: none; }
+      50% { border-color: var(--accent); box-shadow: 0 0 40px rgba(255,200,61,.45); }
+    }
+    .rotulo-grande { font-size: clamp(20px, 2.8vw, 34px); color: var(--muted); margin: 0 0 8px; text-transform: uppercase; letter-spacing: 2px; }
+    #numero { font-size: clamp(90px, 18vw, 230px); font-weight: 900; line-height: 1; margin: 0; color: var(--accent); font-variant-numeric: tabular-nums; }
+    #destino { font-size: clamp(30px, 4.6vw, 60px); font-weight: 700; margin: 16px 0 0; }
+    #detalhe { font-size: clamp(18px, 2.4vw, 28px); color: var(--muted); margin: 8px 0 0; min-height: 1.4em; }
+
+    .ocioso #numero { color: var(--muted); }
+
+    /* Estado ocioso: apresentação (slides e vídeos) preenche o painel enquanto não há chamada */
+    #chamada { position: relative; }
+    .ocioso #chamada { align-items: center; justify-content: center; }
+    .ocioso #rotulo, .ocioso #numero, .ocioso #destino, .ocioso #detalhe { display: none; }
+    #apresentacao { display: none; position: absolute; inset: 0; border-radius: 21px; overflow: hidden; background: #0a1a2c; }
+    .ocioso #apresentacao { display: block; }
+    #slides { position: absolute; inset: 0; }
+    .slide { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; text-align: center; padding: 6% 8% 12%; opacity: 0; transition: opacity .8s ease; }
+    .slide.ativo { opacity: 1; }
+    .slide img, .slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #050f1b; }
+    .slide.texto { background: radial-gradient(900px 500px at 20% 0%, rgba(79,155,240,.28), transparent 60%), #12304f; }
+    .slide.texto h2 { margin: 0 0 .4em; font-size: clamp(34px, 5.2vw, 88px); line-height: 1.1; letter-spacing: -.01em; }
+    .slide.texto p { margin: 0; font-size: clamp(22px, 3vw, 52px); line-height: 1.35; color: #cfe3f7; max-width: 22em; }
+    .slide .legenda-midia { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 28px 72px; font-size: clamp(18px, 2.4vw, 38px); font-weight: 600; background: linear-gradient(transparent, rgba(5,15,28,.85)); }
+    #apresentacao-rodape { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 24px; background: rgba(5,15,28,.78); font-size: clamp(16px, 2vw, 28px); color: #9db7d1; }
+    #relogio-grande { margin: 0; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+    @media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+
+    /* Lista lateral */
+    aside { display: grid; grid-template-rows: auto 1fr; gap: 24px; min-height: 0; }
+    .bloco { background: var(--panel); border-radius: 20px; padding: 20px 24px; min-height: 0; display: flex; flex-direction: column; }
+    .bloco h2 { margin: 0 0 12px; font-size: clamp(18px, 2vw, 24px); color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; }
+    .lista { list-style: none; margin: 0; padding: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+    .lista li {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--panel2); border-radius: 12px; padding: 10px 16px;
+      font-size: clamp(18px, 2.2vw, 26px); font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .lista li small { font-size: .6em; font-weight: 500; color: var(--muted); }
+    .vazio { color: var(--muted); font-size: 18px; margin: 0; }
+    .contador { font-size: clamp(18px, 2vw, 24px); color: var(--accent); font-weight: 700; }
+
+    footer {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 4px 24px; background: var(--panel); border-top: 1px solid var(--panel2);
+      font-size: 14px; color: var(--muted);
+    }
+    #ativar-som {
+      background: var(--accent); color: #1a1a1a; border: 0; border-radius: 8px;
+      padding: 4px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    #ativar-som.ativo { background: var(--panel2); color: var(--ok); }
+
+    /* Chamada de emergência (vermelho) */
+    #chamada.emergencia { border-color: var(--alert); }
+    #alerta-emergencia {
+      display: none; position: fixed; inset: 0; z-index: 50; cursor: pointer;
+      flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px;
+      color: #fff; background: #b42318;
+    }
+    #alerta-emergencia.ativo { display: flex; animation: pisca-alerta 1s steps(1, end) infinite; }
+    @keyframes pisca-alerta {
+      0%, 100% { background: #b42318; }
+      50% { background: #5c0f0a; }
+    }
+    #alerta-emergencia h2 { font-size: clamp(48px, 9vw, 130px); margin: 0; letter-spacing: 3px; }
+    #alerta-emergencia p { font-size: clamp(30px, 5.5vw, 76px); font-weight: 700; margin: 24px 0 0; }
+    #alerta-emergencia small { font-size: clamp(16px, 2.4vw, 28px); opacity: .85; margin-top: 32px; }
+
+    /* Abaixo de 900px (tablet em pé, celular): uma coluna e a página pode rolar.
+       Acima disso, o painel de parede segue exatamente como está. */
+    @media (max-width: 899px) {
+      html, body { height: auto; min-height: 100%; }
+      body { overflow: auto; grid-template-rows: auto auto auto; overflow-wrap: anywhere; }
+      header { flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px; }
+      header h1 { overflow-wrap: anywhere; }
+      header > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+      #conexao { margin-left: 0; }
+      main { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+      #chamada { min-height: 300px; padding: 24px 16px; }
+      aside { grid-template-rows: auto auto; gap: 16px; }
+      .bloco { padding: 16px; }
+      .lista li { padding: 10px 12px; gap: 8px; overflow-wrap: anywhere; }
+      footer { flex-wrap: wrap; padding: 6px 16px; font-size: 14px; }
+      #contadores { flex: 1 1 100%; overflow-wrap: anywhere; }
+      #ativar-som { min-height: 44px; }
+      #numero, #destino, #detalhe, .rotulo-grande { overflow-wrap: anywhere; }
+      #alerta-emergencia { padding: 16px; }
+    }
+  </style>
+</head>
+<body class="ocioso" data-sem-menu>
+  <header>
+    <h1>Atendimento</h1>
+    <div>
+      <span class="relogio" id="relogio">--:--</span>
+      <span id="conexao">Sem conexão</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="chamada" aria-live="assertive">
+      <!-- Apresentação: só aparece com a TV ociosa (sem chamada). Itens em /tv/midia/midia.json -->
+      <div id="apresentacao" aria-hidden="true">
+        <div id="slides"></div>
+        <div id="apresentacao-rodape"><span>Aguardando chamadas</span><span id="relogio-grande">--:--</span></div>
+      </div>
+      <p class="rotulo-grande" id="rotulo">Aguardando chamadas</p>
+      <p id="numero"></p>
+      <p id="destino"></p>
+      <p id="detalhe"></p>
+    </section>
+
+    <aside>
+      <section class="bloco">
+        <h2>Próximos na recepção</h2>
+        <ul class="lista" id="lista-recepcao"></ul>
+        <p class="vazio" id="vazio-recepcao">Nenhuma senha aguardando</p>
+      </section>
+      <section class="bloco">
+        <h2>Últimas chamadas</h2>
+        <ul class="lista" id="lista-chamadas"></ul>
+        <p class="vazio" id="vazio-chamadas">Nenhuma chamada ainda</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <span id="contadores">Triagem: 0 · Fila médica: 0</span>
+    <button id="ativar-som" type="button">Ativar som</button>
+  </footer>
+
+  <div id="alerta-emergencia" role="alert" aria-live="assertive" title="Toque para fechar">
+    <h2>EMERGÊNCIA</h2>
+    <p id="alerta-senha"></p>
+    <small>Sala de emergência · toque na tela para fechar</small>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Quantas senhas mostrar em cada lista (cabe na tela sem rolagem).
+    const MAX_PROXIMOS = 6;
+    const MAX_CHAMADAS = 5;
+    // Tempo que a chamada fica em destaque antes de voltar para "aguardando" (ms).
+    const TEMPO_DESTAQUE = 20000;
+    // Tempo que o alerta de emergência ocupa a tela (ms).
+    const TEMPO_ALERTA_EMERGENCIA = 15000;
+
+    const el = (id) => document.getElementById(id);
+    const chamadaEl = el('chamada');
+    let timerOciosidade = null;
+    let somAtivo = false;
+    let audioCtx = null;
+    // As últimas chamadas ficam guardadas no navegador da TV: sobrevivem a recarregar a página.
+    const CHAVE_HISTORICO = 'tv.ultimas-chamadas';
+    function carregarHistorico() {
+      try {
+        const salvo = JSON.parse(localStorage.getItem(CHAVE_HISTORICO) || '[]');
+        return Array.isArray(salvo)
+          ? salvo.filter((h) => h && typeof h.ticket === 'string').slice(0, MAX_CHAMADAS)
+          : [];
+      } catch (e) {
+        return [];
+      }
+    }
+    function salvarHistorico() {
+      try {
+        localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico));
+      } catch (e) { /* sem armazenamento: as chamadas ficam só na memória */ }
+    }
+    const historico = carregarHistorico();
+
+    // --- relógio ---------------------------------------------------------------
+    function atualizarRelogio() {
+      const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      el('relogio').textContent = agora;
+      const grande = el('relogio-grande');
+      if (grande) grande.textContent = agora;
+    }
+    setInterval(atualizarRelogio, 1000);
+    atualizarRelogio();
+
+    // --- som (precisa de um toque para liberar o áudio no navegador) -------------
+    el('ativar-som').addEventListener('click', () => {
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        somAtivo = true;
+        el('ativar-som').textContent = 'Som ativado';
+        el('ativar-som').classList.add('ativo');
+        tocarAviso(); // confirma que o som funciona
+      } catch (e) {
+        el('ativar-som').textContent = 'Som indisponível';
+      }
+    });
+
+    // alarme de emergência: três bipes agudos, mais insistentes que o aviso comum
+    function tocarAlarme() {
+      if (!somAtivo || !audioCtx) return;
+      [0, 0.5, 1.0].forEach((offset) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 660;
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime + offset);
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + offset + 0.35);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + offset);
+        osc.stop(audioCtx.currentTime + offset + 0.4);
+      });
+    }
+
+    function tocarAviso() {
+      if (!somAtivo || !audioCtx) return;
+      // dois bipes curtos, estilo painel de hospital
+      [0, 0.35].forEach((offset) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, audioCtx.currentTime + offset);
+        gain.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + offset + 0.3);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + offset);
+        osc.stop(audioCtx.currentTime + offset + 0.32);
+      });
+    }
+
+    // --- exibição da chamada ----------------------------------------------------
+    // Só o que pode aparecer na sala de espera: senha, guichê/sala e nome do médico.
+    // Prioridade e dados do paciente não são exibidos.
+    function descreverDestino(evento) {
+      if (evento.sala === 'RECEPCAO') {
+        return { destino: 'Guichê ' + (evento.guiche || ''), detalhe: 'Dirija-se ao guichê' };
+      }
+      if (evento.sala === 'TRIAGEM') {
+        return { destino: 'Triagem', detalhe: 'Dirija-se à sala de triagem' };
+      }
+      if (evento.sala === 'EMERGENCIA') {
+        return { destino: 'Sala de emergência', detalhe: 'Atendimento imediato' };
+      }
+      if (evento.sala === 'MEDICO') {
+        return {
+          destino: 'Consultório',
+          // Remove só o título ("Dr.", "Dra.") seguido de espaço; "Drauzio" não é alterado.
+          detalhe: evento.medico
+            ? 'Dr(a). ' + evento.medico.replace(/^Dra?\.?\s+/i, '') + (evento.local ? ' · ' + evento.local : '')
+            : 'Dirija-se ao consultório',
+        };
+      }
+      return { destino: '', detalhe: '' };
+    }
+
+    function mostrarChamada(evento) {
+      const { destino, detalhe } = descreverDestino(evento);
+      el('rotulo').textContent = 'Senha chamada';
+      el('numero').textContent = evento.ticket;
+      el('destino').textContent = destino;
+      el('detalhe').textContent = detalhe;
+      document.body.classList.remove('ocioso');
+
+      chamadaEl.classList.toggle('emergencia', evento.sala === 'EMERGENCIA');
+      chamadaEl.classList.remove('piscar');
+      void chamadaEl.offsetWidth; // reinicia a animação
+      chamadaEl.classList.add('piscar');
+
+      tocarAviso();
+
+      historico.unshift({ ticket: evento.ticket, destino });
+      historico.splice(MAX_CHAMADAS);
+      salvarHistorico();
+      renderizarChamadas();
+
+      clearTimeout(timerOciosidade);
+      timerOciosidade = setTimeout(voltarAOcioso, TEMPO_DESTAQUE);
+    }
+
+    function voltarAOcioso() {
+      document.body.classList.add('ocioso');
+      el('rotulo').textContent = 'Aguardando chamadas';
+      el('numero').textContent = '';
+      el('destino').textContent = '';
+      el('detalhe').textContent = '';
+    }
+
+    function renderizarChamadas() {
+      const ul = el('lista-chamadas');
+      ul.innerHTML = '';
+      historico.forEach((h) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<span></span><small></small>';
+        li.firstElementChild.textContent = h.ticket;
+        li.lastElementChild.textContent = h.destino;
+        ul.appendChild(li);
+      });
+      el('vazio-chamadas').style.display = historico.length ? 'none' : '';
+    }
+
+    // --- filas (atualizar_filas) -------------------------------------------------
+    function renderizarFilas(snapshot) {
+      const f = snapshot && snapshot.filas;
+      if (!f) return;
+
+      const ulRec = el('lista-recepcao');
+      ulRec.innerHTML = '';
+      f.recepcao.itens.slice(0, MAX_PROXIMOS).forEach((t) => {
+        const li = document.createElement('li');
+        li.textContent = t.label;
+        ulRec.appendChild(li);
+      });
+      el('vazio-recepcao').style.display = f.recepcao.itens.length ? 'none' : '';
+
+      el('contadores').textContent =
+        'Triagem: ' + f.triagem.total + ' · Fila médica: ' + f.medica.total +
+        ' · Emergência: ' + f.emergencia.total +
+        ' · Em atendimento: ' + f.atendimento.total;
+    }
+
+    // --- alerta de emergência (tela cheia, pisca e toca o alarme) -----------------
+    let timerAlerta = null;
+    const alertaEl = el('alerta-emergencia');
+
+    function fecharAlertaEmergencia() {
+      clearTimeout(timerAlerta);
+      alertaEl.classList.remove('ativo');
+    }
+
+    function mostrarAlertaEmergencia(evento) {
+      el('alerta-senha').textContent = 'Senha ' + evento.ticket;
+      alertaEl.classList.add('ativo');
+      clearTimeout(timerAlerta);
+      timerAlerta = setTimeout(fecharAlertaEmergencia, TEMPO_ALERTA_EMERGENCIA);
+      tocarAlarme();
+    }
+
+    alertaEl.addEventListener('click', fecharAlertaEmergencia);
+
+    // --- conexão ----------------------------------------------------------------
+    const socket = io({ transports: ['websocket', 'polling'] });
+    const status = el('conexao');
+
+    socket.on('connect', () => {
+      status.textContent = 'Conectado';
+      status.classList.add('online');
+    });
+    socket.on('disconnect', () => {
+      status.textContent = 'Sem conexão';
+      status.classList.remove('online');
+    });
+    socket.on('connect_error', () => {
+      status.textContent = 'Reconectando...';
+      status.classList.remove('online');
+    });
+
+    socket.on('ticket_chamado', mostrarChamada);
+    socket.on('atualizar_filas', renderizarFilas);
+    socket.on('alerta_emergencia', mostrarAlertaEmergencia);
+    // Início ou fim do dia: a TV volta ao estado de espera e esvazia as últimas chamadas
+    socket.on('dia_mudou', () => {
+      historico.length = 0;
+      salvarHistorico();
+      renderizarChamadas();
+      voltarAOcioso();
+    });
+
+    // ao abrir ou recarregar a TV, mostra as chamadas guardadas
+    renderizarChamadas();
+
+    // --- apresentação (slides e vídeos) enquanto a TV está ociosa ---------------------
+    // A lista vem de /tv/midia/midia.json (imagens, vídeos e textos). Sem lista válida, a TV mostra
+    // avisos padrão. A apresentação só roda sem chamada na tela; ao chamar uma senha, ela some e os
+    // vídeos pausam; quando a TV volta a ficar ociosa, segue para o próximo item.
+    const MIDIA_PADRAO = [
+      { tipo: 'texto', titulo: 'Seja bem-vindo', texto: 'Aguarde a sua senha ser chamada. Acompanhe as chamadas nesta tela.', duracao: 12 },
+      { tipo: 'texto', titulo: 'Cuide das mãos', texto: 'Higienize as mãos com álcool em gel ao entrar e ao sair.', duracao: 10 },
+      { tipo: 'texto', titulo: 'Atendimento preferencial', texto: 'Idosos, gestantes, lactantes, pessoas com deficiência e autistas têm prioridade na fila.', duracao: 12 },
+      { tipo: 'texto', titulo: 'Tenha seus documentos à mão', texto: 'O CPF e um documento com foto agilizam o seu cadastro na recepção.', duracao: 10 },
+    ];
+    // só nomes simples de arquivo da pasta /tv/midia/ (sem barras, pontos duplos ou endereços externos)
+    const ARQUIVO_VALIDO = /^[A-Za-z0-9][A-Za-z0-9 _().-]*\.(png|jpe?g|webp|gif|mp4|webm)$/i;
+    const DURACAO_PADRAO_S = 10;
+    const DURACAO_MAXIMA_S = 180;
+    let itensMidia = MIDIA_PADRAO;
+    let indiceMidia = -1;
+    let timerSlide = null;
+    const slidesEl = el('slides');
+
+    const estaOciosa = () => document.body.classList.contains('ocioso');
+
+    function itemValido(i) {
+      if (!i || typeof i !== 'object') return false;
+      if (i.tipo === 'texto') return typeof i.titulo === 'string' || typeof i.texto === 'string';
+      if (i.tipo === 'imagem' || i.tipo === 'video') return typeof i.arquivo === 'string' && ARQUIVO_VALIDO.test(i.arquivo) && !i.arquivo.includes('..');
+      return false;
+    }
+
+    async function carregarMidia() {
+      try {
+        const r = await fetch('/tv/midia/midia.json', { cache: 'no-store' });
+        if (r.ok) {
+          const d = await r.json();
+          const itens = Array.isArray(d.itens) ? d.itens.filter(itemValido) : [];
+          if (itens.length) { itensMidia = itens; return; }
+        }
+      } catch (e) { /* sem lista: usa os avisos padrão */ }
+      itensMidia = MIDIA_PADRAO;
+    }
+
+    function criarSlide(item) {
+      const div = document.createElement('div');
+      div.className = 'slide ' + item.tipo;
+      if (item.tipo === 'texto') {
+        if (item.titulo) { const h = document.createElement('h2'); h.textContent = item.titulo; div.appendChild(h); }
+        if (item.texto) { const p = document.createElement('p'); p.textContent = item.texto; div.appendChild(p); }
+        return div;
+      }
+      const url = '/tv/midia/' + encodeURIComponent(item.arquivo);
+      if (item.tipo === 'imagem') {
+        const img = document.createElement('img');
+        img.alt = item.legenda || '';
+        img.src = url;
+        div.appendChild(img);
+      } else {
+        const v = document.createElement('video');
+        v.src = url;
+        v.muted = true; // navegadores só tocam sozinhos se estiver sem som
+        v.playsInline = true;
+        v.preload = 'auto';
+        div.appendChild(v);
+      }
+      if (item.legenda) {
+        const l = document.createElement('div');
+        l.className = 'legenda-midia';
+        l.textContent = item.legenda;
+        div.appendChild(l);
+      }
+      return div;
+    }
+
+    function pausarSlides() {
+      slidesEl.querySelectorAll('video').forEach((v) => v.pause());
+    }
+
+    function proximoSlide() {
+      clearTimeout(timerSlide);
+      if (!estaOciosa()) {
+        // há chamada na tela: pausa e confere de novo em 1 s
+        pausarSlides();
+        timerSlide = setTimeout(proximoSlide, 1000);
+        return;
+      }
+      indiceMidia = (indiceMidia + 1) % itensMidia.length;
+      const item = itensMidia[indiceMidia];
+      const novo = criarSlide(item);
+      slidesEl.appendChild(novo);
+      // dois quadros de espera para a transição de opacidade acontecer
+      requestAnimationFrame(() => requestAnimationFrame(() => novo.classList.add('ativo')));
+      Array.from(slidesEl.children).filter((s) => s !== novo).forEach((s) => {
+        s.classList.remove('ativo');
+        setTimeout(() => s.remove(), 900);
+      });
+
+      const informada = Number(item.duracao);
+      const duracaoS = Math.min(DURACAO_MAXIMA_S, Math.max(3, informada || (item.tipo === 'video' ? DURACAO_MAXIMA_S : DURACAO_PADRAO_S)));
+      if (item.tipo === 'video') {
+        const v = novo.querySelector('video');
+        // o vídeo avança sozinho ao terminar (ou se falhar); a duração é só o limite máximo
+        v.addEventListener('ended', proximoSlide, { once: true });
+        v.addEventListener('error', proximoSlide, { once: true });
+        v.play().catch(() => proximoSlide());
+      }
+      timerSlide = setTimeout(proximoSlide, duracaoS * 1000);
+    }
+
+    carregarMidia().then(proximoSlide);
+    // lista atualizada sem reiniciar a TV: relê a cada 5 minutos
+    setInterval(carregarMidia, 5 * 60 * 1000);
+  </script>
+</body>
+</html>

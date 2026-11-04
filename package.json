@@ -1,0 +1,22 @@
+{
+  "name": "fila-atendimento",
+  "version": "1.0.0",
+  "description": "Fila de atendimento clínico em tempo real: monorepo com backend (API, tempo real, banco) e frontend (telas)",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build -w backend",
+    "start": "npm run start -w backend",
+    "dev": "npm run dev -w backend",
+    "migrate": "npm run migrate -w backend",
+    "test": "npm test --workspaces --if-present",
+    "test:backend": "npm test -w backend",
+    "test:frontend": "npm test -w frontend"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}

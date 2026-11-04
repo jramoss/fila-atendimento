@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d7fd8'/%3E%3C/svg%3E">
+  <title>Entrar · Atendimento</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <style>
+    html { -webkit-text-size-adjust:100%; }
+    body {
+      box-sizing:border-box; width:100%; min-height:100vh; min-height:100dvh; margin:0; padding:16px;
+      display:grid; place-items:center; overflow-x:hidden;
+      background:radial-gradient(1200px 600px at 10% -10%, rgba(79,155,240,.35), transparent 60%), linear-gradient(160deg,#0e2a47 0%,#173f6b 55%,#1d6fd8 130%);
+    }
+    .painel { box-sizing:border-box; width:100%; max-width:400px; background:#fff; border-radius:20px; padding:34px 30px 26px; box-shadow:0 24px 60px rgba(0,0,0,.3); }
+    .marca { display:grid; justify-items:center; gap:10px; text-align:center; margin-bottom:24px; }
+    .logo {
+      width:52px; height:52px; border-radius:16px;
+      background-image:linear-gradient(#fff,#fff), linear-gradient(#fff,#fff), linear-gradient(135deg,#4f9bf0,#1d6fd8);
+      background-size:24px 5px, 5px 24px, 100% 100%; background-position:center; background-repeat:no-repeat;
+      box-shadow:0 8px 18px rgba(29,111,216,.35);
+    }
+    .marca h1 { margin:0; font-size:24px; letter-spacing:-.02em; color:var(--c-ink); }
+    .marca p { margin:0; color:var(--c-muted); font-size:14px; max-width:300px; }
+    form { display:grid; gap:16px; }
+    .campo { display:grid; gap:6px; }
+    .campo > label { font-size:14px; font-weight:650; color:var(--c-ink); }
+    input { box-sizing:border-box; width:100%; min-height:48px; padding:10px 14px; font-family:inherit; font-size:16px; border-radius:12px; }
+    .campo-senha { position:relative; }
+    .campo-senha input { padding-right:84px; }
+    .ver {
+      position:absolute; right:6px; top:50%; transform:translateY(-50%);
+      min-height:36px; padding:4px 12px; border-radius:8px; background:transparent; color:var(--c-primary);
+      border:0; box-shadow:none; font-size:13px; font-weight:700;
+    }
+    .ver:hover { background:var(--c-primary-soft); }
+    .caps { margin:0; font-size:13px; color:#8a5a00; background:#fff4e0; border-radius:8px; padding:6px 10px; }
+    .caps[hidden] { display:none; }
+    #erro { display:none; padding:10px 12px; border-radius:10px; background:var(--c-danger-soft); color:var(--c-danger); font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+    #erro.visivel { display:block; }
+    #erro::before { content:"⚠ "; }
+    button[type=submit] { width:100%; min-height:50px; font-size:16px; border-radius:12px; display:inline-flex; align-items:center; justify-content:center; gap:10px; }
+    .girar { width:16px; height:16px; border-radius:50%; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; animation:girar .7s linear infinite; }
+    .girar[hidden] { display:none; }
+    @keyframes girar { to { transform:rotate(360deg); } }
+    .ajuda { margin:18px 0 0; padding-top:16px; border-top:1px solid var(--c-line); display:grid; gap:8px; font-size:13px; color:var(--c-muted); text-align:center; }
+    .ajuda a { color:var(--c-primary); font-weight:650; text-decoration:none; }
+    .ajuda a:hover { text-decoration:underline; }
+    @media (max-width:400px) {
+      .painel { padding:26px 20px 22px; }
+      .marca h1 { font-size:22px; }
+    }
+  </style>
+</head>
+<body data-sem-menu>
+  <main class="painel">
+    <div class="marca">
+      <div class="logo" aria-hidden="true"></div>
+      <h1>Atendimento</h1>
+      <p>Entre com o usuário e a senha que o administrador criou para você.</p>
+    </div>
+
+    <form id="form" autocomplete="on">
+      <div class="campo">
+        <label for="usuario">Usuário</label>
+        <input id="usuario" name="usuario" required autocomplete="username" maxlength="60" spellcheck="false" autocapitalize="none">
+      </div>
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <div class="campo-senha">
+          <input id="senha" name="senha" type="password" required autocomplete="current-password" maxlength="200">
+          <button type="button" class="ver" id="ver-senha" aria-pressed="false" aria-label="Mostrar a senha">Mostrar</button>
+        </div>
+        <p class="caps" id="aviso-caps" hidden>Caps Lock está ligado.</p>
+      </div>
+      <div id="erro" role="alert"></div>
+      <button type="submit" id="entrar"><span class="girar" id="girar" hidden></span><span id="entrar-texto">Entrar</span></button>
+    </form>
+
+    <div class="ajuda">
+      <span>Esqueceu a senha? Peça ao administrador do sistema.</span>
+      <span>É paciente? <a href="/totem/">Retire sua senha no totem</a></span>
+    </div>
+  </main>
+
+  <script>
+    // Cada perfil vai para a sua tela
+    const DESTINO = {
+      RECEPCAO: '/operador/recepcao.html',
+      TRIAGEM: '/operador/triagem.html',
+      MEDICO: '/operador/medico.html',
+      ADMIN: '/dashboard/',
+    };
+
+    const form = document.getElementById('form');
+    const erro = document.getElementById('erro');
+    const botao = document.getElementById('entrar');
+    const textoBotao = document.getElementById('entrar-texto');
+    const girar = document.getElementById('girar');
+    const campoSenha = document.getElementById('senha');
+    const campoUsuario = document.getElementById('usuario');
+
+    // Marca neste navegador que já houve login. Visitante anônimo não consulta a sessão,
+    // assim a resposta 401 esperada não aparece como erro no console.
+    const MARCA_LOGIN = 'atendimento:ja-entrou';
+    // Só o nome de usuário é lembrado (nunca a senha), para a pessoa digitar menos
+    const ULTIMO_USUARIO = 'atendimento:ultimo-usuario';
+    let jaEntrou = false;
+    try { jaEntrou = localStorage.getItem(MARCA_LOGIN) === '1'; } catch (e) {}
+
+    // foco no primeiro campo vazio: se o usuário foi lembrado, vai direto para a senha
+    try {
+      const ultimo = localStorage.getItem(ULTIMO_USUARIO);
+      if (ultimo) campoUsuario.value = ultimo;
+    } catch (e) {}
+    (campoUsuario.value ? campoSenha : campoUsuario).focus();
+
+    // Se já está logado, segue para a tela do perfil
+    if (jaEntrou) {
+      fetch('/api/auth/eu').then((r) => (r.ok ? r.json() : null)).then((s) => {
+        if (s && DESTINO[s.papel]) location.replace(DESTINO[s.papel]);
+      }).catch(() => {});
+    }
+
+    // mostrar ou ocultar a senha
+    const botaoVer = document.getElementById('ver-senha');
+    botaoVer.addEventListener('click', () => {
+      const mostrar = campoSenha.type === 'password';
+      campoSenha.type = mostrar ? 'text' : 'password';
+      botaoVer.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+      botaoVer.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+      botaoVer.setAttribute('aria-label', mostrar ? 'Ocultar a senha' : 'Mostrar a senha');
+      campoSenha.focus();
+    });
+
+    // aviso de Caps Lock ligado (ajuda a evitar senha errada por engano)
+    const avisoCaps = document.getElementById('aviso-caps');
+    function conferirCaps(ev) {
+      if (typeof ev.getModifierState !== 'function') return;
+      avisoCaps.hidden = !ev.getModifierState('CapsLock');
+    }
+    campoSenha.addEventListener('keydown', conferirCaps);
+    campoSenha.addEventListener('keyup', conferirCaps);
+    campoSenha.addEventListener('blur', () => { avisoCaps.hidden = true; });
+
+    function carregando(ativo) {
+      botao.disabled = ativo;
+      girar.hidden = !ativo;
+      textoBotao.textContent = ativo ? 'Entrando...' : 'Entrar';
+    }
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      erro.classList.remove('visivel');
+      campoSenha.removeAttribute('aria-invalid');
+      carregando(true);
+      try {
+        const r = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ usuario: form.usuario.value.trim(), senha: form.senha.value }),
+        });
+        const dados = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error((dados.error && dados.error.message) || 'Não foi possível entrar.');
+        try {
+          localStorage.setItem(MARCA_LOGIN, '1');
+          localStorage.setItem(ULTIMO_USUARIO, form.usuario.value.trim());
+        } catch (e) {}
+        location.replace(DESTINO[dados.papel] || '/');
+      } catch (e) {
+        erro.textContent = e.message;
+        erro.classList.add('visivel');
+        campoSenha.setAttribute('aria-invalid', 'true');
+        form.senha.value = '';
+        form.senha.focus();
+      } finally {
+        carregando(false);
+      }
+    });
+  </script>
+</body>
+</html>

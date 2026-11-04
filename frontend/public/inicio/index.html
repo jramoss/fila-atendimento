@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atendimento · Início</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <style>
+    body { margin:0; min-height:100vh; background:var(--c-bg); }
+    .topo-home { background:linear-gradient(135deg,#0e2a47 0%,#1d6fd8 130%); color:#fff; padding:44px 24px 56px; }
+    .topo-home .conteudo { max-width:1080px; margin:0 auto; display:flex; flex-wrap:wrap; gap:24px; align-items:center; justify-content:space-between; }
+    .topo-home h1 { margin:0; font-size:clamp(28px,4vw,40px); color:#fff; letter-spacing:-.02em; }
+    .topo-home p { margin:8px 0 0; color:#cfe3f7; font-size:17px; max-width:560px; }
+    .topo-home .acoes-topo { display:flex; gap:12px; flex-wrap:wrap; }
+    .topo-home a.botao { display:inline-flex; align-items:center; min-height:44px; padding:10px 18px; border-radius:10px; font-weight:700; text-decoration:none; }
+    .botao-claro { background:#fff; color:var(--c-header); }
+    .botao-vazado { border:1px solid #fff; color:#fff; }
+    main { max-width:1080px; margin:-30px auto 40px; padding:0 24px; display:grid; gap:20px; }
+    .status-bar { background:var(--c-surface); border:1px solid var(--c-line); border-radius:16px; box-shadow:var(--shadow-md); padding:16px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+    .status-bar .quem { font-weight:650; }
+    .pilula { display:inline-block; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:650; }
+    .pilula.ok { background:var(--c-ok-soft); color:var(--c-ok); }
+    .pilula.off { background:var(--c-danger-soft); color:var(--c-danger); }
+    .pilula.neutra { background:var(--c-primary-soft); color:var(--c-primary); }
+    h2 { font-size:18px; margin:0 0 4px; }
+    .muted { color:var(--c-muted); font-size:14px; margin:0; }
+    .grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; }
+    .tela { background:var(--c-surface); border:1px solid var(--c-line); border-radius:16px; box-shadow:var(--shadow-sm); padding:20px; display:flex; flex-direction:column; gap:10px; text-decoration:none; color:var(--c-ink); transition:transform .12s ease, box-shadow .12s ease; }
+    .tela:hover { transform:translateY(-2px); box-shadow:var(--shadow-md); }
+    .tela .icone { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; background:var(--c-primary-soft); color:var(--c-primary); font-size:22px; }
+    .tela strong { font-size:16px; }
+    .tela span.desc { font-size:14px; color:var(--c-muted); flex:1; }
+    .tela .etiqueta { font-size:12px; font-weight:650; color:var(--c-muted); text-transform:uppercase; letter-spacing:.05em; }
+    .tela.bloqueada { opacity:.55; }
+    .tela.bloqueada:hover { transform:none; box-shadow:var(--shadow-sm); }
+    footer { text-align:center; color:var(--c-muted); font-size:13px; padding:8px 0 28px; }
+    .topo-home h1, .topo-home p, .status-bar, .tela strong, .tela span.desc { overflow-wrap:anywhere; }
+
+    /* ===== Visual renovado ===== */
+    .topo-home { background:radial-gradient(900px 400px at 85% -20%, rgba(79,155,240,.45), transparent 60%), linear-gradient(135deg,#0e2a47 0%,#173f6b 60%,#1d6fd8 140%); padding:48px 24px 64px; }
+    .topo-home .conteudo { align-items:flex-end; }
+    .topo-home h1 { font-size:clamp(30px,4.4vw,44px); }
+    .botao-claro { box-shadow:0 6px 16px rgba(0,0,0,.18); }
+    .botao-claro:hover { background:#eef5ff; }
+    .botao-vazado:hover { background:rgba(255,255,255,.12); }
+    main { gap:28px; }
+    .status-bar { gap:8px 16px; }
+    .pilula { display:inline-flex; align-items:center; gap:6px; }
+    .pilula::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+
+    .grupo { display:grid; gap:14px; }
+    .grupo-cab h2 { font-size:19px; margin:0; }
+    .grade { grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+
+    .tela { position:relative; border-radius:18px; }
+    .tela:hover { border-color:#b7cdea; }
+    .tela.meu { border:2px solid var(--c-primary); box-shadow:0 8px 22px rgba(29,111,216,.18); background:linear-gradient(180deg,#f3f8ff,#fff); }
+    .tela.meu::after { content:"Sua tela"; position:absolute; top:14px; right:14px; background:var(--c-primary); color:#fff; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px; }
+    .tela .bloqueio { display:none; font-size:13px; font-weight:650; color:#6b7a90; }
+    /* tela sem permissão: legível, com o motivo escrito (nada de esmaecer o texto) */
+    .tela.bloqueada { opacity:1; background:#f7f9fc; border-style:dashed; }
+    .tela.bloqueada .icone { background:#e8edf4; color:#6b7a90; filter:grayscale(1); }
+    .tela.bloqueada .bloqueio { display:block; }
+    .tela.bloqueada:hover { transform:none; box-shadow:var(--shadow-sm); border-color:var(--c-line); }
+
+    /* Celular e tablet (até 900px): tudo em uma coluna, botões na largura toda */
+    @media (max-width: 900px) {
+      .topo-home { padding:28px 16px 44px; }
+      .topo-home .conteudo { flex-direction:column; align-items:stretch; gap:20px; }
+      .topo-home h1 { font-size:28px; }
+      .topo-home p { font-size:15px; }
+      .topo-home .acoes-topo { flex-direction:column; width:100%; }
+      .topo-home .acoes-topo > a.botao,
+      .topo-home .acoes-topo > button.botao {
+        display:flex; width:100%; min-height:44px; justify-content:center; align-items:center; box-sizing:border-box; font-size:16px;
+      }
+      main { margin:-24px auto 32px; padding:0 16px; }
+      main > * { min-width:0; max-width:100%; box-sizing:border-box; }
+      .status-bar { flex-direction:column; align-items:stretch; justify-content:flex-start; }
+      .status-bar > div { min-width:0; }
+      .grade { grid-template-columns:1fr; }
+      .tela { padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topo-home">
+    <div class="conteudo">
+      <div>
+        <h1>Atendimento</h1>
+        <p>Fila de atendimento clínico em tempo real: do totem ao consultório.</p>
+      </div>
+      <div class="acoes-topo" id="acoes-topo">
+        <a class="botao botao-claro" href="/login/">Entrar</a>
+        <a class="botao botao-vazado" href="/totem/">Retirar senha</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="status-bar" aria-live="polite">
+      <div>
+        <span class="quem" id="quem">Você não está logado.</span>
+        <p class="muted" id="papel-texto">Telas de atendimento exigem login. O totem e a TV são públicos.</p>
+      </div>
+      <span class="pilula neutra" id="saude">verificando...</span>
+    </section>
+
+    <section class="grupo" aria-labelledby="g-atendimento">
+      <div class="grupo-cab">
+        <h2 id="g-atendimento">Atendimento</h2>
+        <p class="muted">As telas de trabalho de cada perfil, do guichê ao consultório.</p>
+      </div>
+      <div class="grade">
+        <a class="tela bloqueada" href="/operador/recepcao.html" data-acesso="RECEPCAO">
+          <div class="icone" aria-hidden="true">&#128101;</div>
+          <span class="etiqueta">Recepção</span>
+          <strong>Guichê</strong>
+          <span class="desc">Chama o paciente, faz o cadastro e envia para a triagem.</span>
+          <span class="bloqueio">&#128274; Entre para acessar</span>
+        </a>
+        <a class="tela bloqueada" href="/operador/triagem.html" data-acesso="TRIAGEM">
+          <div class="icone" aria-hidden="true">&#129657;</div>
+          <span class="etiqueta">Triagem</span>
+          <strong>Triagem</strong>
+          <span class="desc">Chama o paciente e define a prioridade de atendimento.</span>
+          <span class="bloqueio">&#128274; Entre para acessar</span>
+        </a>
+        <a class="tela bloqueada" href="/operador/medico.html" data-acesso="MEDICO">
+          <div class="icone" aria-hidden="true">&#129658;</div>
+          <span class="etiqueta">Médico</span>
+          <strong>Consultório</strong>
+          <span class="desc">Chama o próximo paciente da sua fila e finaliza o atendimento.</span>
+          <span class="bloqueio">&#128274; Entre para acessar</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="grupo" aria-labelledby="g-admin">
+      <div class="grupo-cab">
+        <h2 id="g-admin">Administração</h2>
+        <p class="muted">Acompanhamento do dia e cadastros do sistema.</p>
+      </div>
+      <div class="grade">
+        <a class="tela bloqueada" href="/dashboard/" data-acesso="ADMIN">
+          <div class="icone" aria-hidden="true">&#128202;</div>
+          <span class="etiqueta">Administração</span>
+          <strong>Painel gerencial</strong>
+          <span class="desc">Indicadores ao vivo, filas, equipe e início e fim do dia.</span>
+          <span class="bloqueio">&#128274; Entre para acessar</span>
+        </a>
+        <a class="tela bloqueada" href="/cadastros/" data-acesso="ADMIN">
+          <div class="icone" aria-hidden="true">&#9881;</div>
+          <span class="etiqueta">Administração</span>
+          <strong>Cadastros</strong>
+          <span class="desc">Guichês, salas, especialidades, médicos e operadores.</span>
+          <span class="bloqueio">&#128274; Entre para acessar</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="grupo" aria-labelledby="g-publicas">
+      <div class="grupo-cab">
+        <h2 id="g-publicas">Telas públicas</h2>
+        <p class="muted">Abertas a qualquer pessoa, sem login.</p>
+      </div>
+      <div class="grade">
+        <a class="tela" href="/totem/" data-acesso="publico">
+          <div class="icone" aria-hidden="true">&#127915;</div>
+          <span class="etiqueta">Público</span>
+          <strong>Totem</strong>
+          <span class="desc">O paciente retira a senha de atendimento.</span>
+        </a>
+        <a class="tela" href="/tv/" data-acesso="publico">
+          <div class="icone" aria-hidden="true">&#128250;</div>
+          <span class="etiqueta">Público · sala de espera</span>
+          <strong>TV de chamadas</strong>
+          <span class="desc">Mostra a senha chamada, o guichê e a sala ao vivo.</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>Atendimento · fila clínica · <a href="/api">rotas da API</a></footer>
+
+  <script src="/assets/menu.js"></script>
+  <script>
+    // destino de cada perfil depois do login
+    const TELA_DO_PERFIL = {
+      RECEPCAO: '/operador/recepcao.html',
+      TRIAGEM: '/operador/triagem.html',
+      MEDICO: '/operador/medico.html',
+      ADMIN: '/dashboard/',
+    };
+    const ROTULO = { RECEPCAO: 'Recepção', TRIAGEM: 'Triagem', MEDICO: 'Médico', ADMIN: 'Administrador' };
+
+    // saúde do serviço
+    fetch('/healthz').then((r) => {
+      const p = document.getElementById('saude');
+      p.textContent = r.ok ? 'Sistema no ar' : 'Sistema indisponível';
+      p.className = 'pilula ' + (r.ok ? 'ok' : 'off');
+    }).catch(() => {
+      const p = document.getElementById('saude');
+      p.textContent = 'Sistema indisponível';
+      p.className = 'pilula off';
+    });
+
+    // quem está logado e quais telas pode abrir
+    fetch('/api/auth/eu').then((r) => (r.ok ? r.json() : null)).then((s) => {
+      if (!s) return;
+      const papel = ROTULO[s.papel] || s.papel;
+      document.getElementById('quem').textContent = 'Olá, ' + s.nome + '.';
+      document.getElementById('papel-texto').textContent = 'Você está como ' + papel + '. Abra a sua tela abaixo.';
+
+      // uma única ação principal no topo (o Sair fica no menu do usuário)
+      const acoes = document.getElementById('acoes-topo');
+      acoes.innerHTML = '';
+      const abrir = document.createElement('a');
+      abrir.className = 'botao botao-claro';
+      abrir.href = TELA_DO_PERFIL[s.papel] || '/';
+      abrir.textContent = 'Ir para minha tela';
+      acoes.append(abrir);
+
+      document.querySelectorAll('.tela[data-acesso]').forEach((a) => {
+        const acesso = a.dataset.acesso;
+        const pode = acesso === 'publico' || acesso === s.papel || (s.papel === 'ADMIN' && acesso !== 'publico');
+        a.classList.toggle('bloqueada', !pode);
+        // a tela do próprio perfil ganha destaque
+        a.classList.toggle('meu', a.getAttribute('href') === TELA_DO_PERFIL[s.papel]);
+        const motivo = a.querySelector('.bloqueio');
+        if (motivo) motivo.textContent = pode ? '' : '🔒 Disponível para o perfil ' + (ROTULO[acesso] || acesso);
+        if (!pode) a.title = 'Disponível para o perfil ' + (ROTULO[acesso] || acesso);
+      });
+    }).catch(() => {});
+  </script>
+</body>
+</html>

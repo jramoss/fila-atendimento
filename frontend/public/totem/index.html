@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231d7fd8'/%3E%3C/svg%3E">
+  <title>Retirada de senha</title>
+  <style>
+    :root { --bg:#0f2a44; --bg2:#163b61; --card:#ffffff; --text:#0f2a44; --muted:#46607a; --accent:#1d7fd8; --pref:#7a3fb0; --ok:#1f8f5f; --warn:#b45309; --danger:#b3261e; }
+    * { box-sizing: border-box; }
+    html { height: 100%; }
+    body {
+      min-height: 100%; margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(1000px 500px at 50% -10%, rgba(79,155,240,.28), transparent 60%), linear-gradient(180deg, var(--bg2) 0%, var(--bg) 70%);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none; -webkit-user-select: none;
+    }
+    main { width: min(94vw, 980px); text-align: center; padding: 24px; display: grid; gap: 28px; }
+    :focus-visible { outline: 4px solid #ffd166; outline-offset: 4px; border-radius: 18px; }
+
+    .marca { display: inline-flex; align-items: center; justify-content: center; gap: 12px; font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; opacity: .95; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background-image: linear-gradient(#fff,#fff), linear-gradient(#fff,#fff), linear-gradient(135deg,#4f9bf0,#1d6fd8);
+      background-size: 18px 4px, 4px 18px, 100% 100%; background-position: center; background-repeat: no-repeat;
+    }
+    h1 { font-size: clamp(32px, 5.4vw, 56px); margin: 0; letter-spacing: -.02em; line-height: 1.1; }
+    p.sub { font-size: clamp(18px, 2.6vw, 26px); opacity: .9; margin: 10px 0 0; }
+
+    /* cada tela é um bloco; só a ativa aparece */
+    .tela { display: none; }
+    main[data-tela="escolha"] #t-escolha,
+    main[data-tela="gerando"] #t-escolha,
+    main[data-tela="sucesso"] #t-sucesso,
+    main[data-tela="erro"] #t-erro,
+    main[data-tela="fechado"] #t-fechado { display: grid; gap: 24px; }
+
+    .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    button.opcao {
+      display: grid; justify-items: center; align-content: center; gap: 8px;
+      min-height: 220px; padding: 24px 20px; border: 0; border-radius: 28px;
+      background: var(--accent); color: #fff; cursor: pointer; width: 100%;
+      font: inherit; text-align: center; line-height: 1.2; touch-action: manipulation;
+      box-shadow: 0 14px 34px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.15);
+      transition: transform .08s ease, filter .15s ease, opacity .2s ease;
+    }
+    button.opcao.preferencial { background: var(--pref); }
+    button.opcao:hover { filter: brightness(1.06); }
+    button.opcao:active { transform: scale(.98); }
+    button.opcao:disabled { opacity: .55; cursor: wait; }
+    .opcao .icone { font-size: clamp(44px, 7vw, 72px); line-height: 1; }
+    .opcao .titulo { font-size: clamp(26px, 4.4vw, 44px); font-weight: 800; letter-spacing: -.01em; }
+    .opcao .explica { font-size: clamp(16px, 2.2vw, 22px); font-weight: 500; opacity: .92; max-width: 22em; }
+    .opcao .girando { display: none; align-items: center; gap: 10px; font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; }
+    .opcao.carregando .titulo, .opcao.carregando .explica, .opcao.carregando .icone { display: none; }
+    .opcao.carregando .girando { display: inline-flex; }
+    .girar { width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; animation: girar .8s linear infinite; }
+    @keyframes girar { to { transform: rotate(360deg); } }
+
+    /* cartões de resultado (sucesso, erro, atendimento fechado) */
+    .cartao { background: var(--card); color: var(--text); border-radius: 28px; padding: clamp(24px, 4vw, 44px); display: grid; gap: 14px; justify-items: center; box-shadow: 0 18px 44px rgba(0,0,0,.35); }
+    .selo { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; color: #fff; }
+    .selo.ok { background: var(--ok); }
+    .selo.erro { background: var(--danger); }
+    .selo.aviso { background: var(--warn); }
+    .cartao h2 { margin: 0; font-size: clamp(24px, 3.6vw, 36px); }
+    .cartao .rotulo { margin: 0; font-size: clamp(18px, 2.6vw, 24px); color: var(--muted); }
+    .cartao .numero { font-size: clamp(72px, 18vw, 180px); font-weight: 800; line-height: 1; margin: 0; color: var(--ok); letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .cartao .info { margin: 0; font-size: clamp(18px, 2.6vw, 24px); }
+    .cartao .chip { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: clamp(16px, 2.2vw, 22px); font-weight: 700; background: #e7f0fb; color: #124a97; }
+    .cartao .chip.pref { background: #f1e8fb; color: #5a2a8a; }
+    .cartao .passo { margin: 0; font-size: clamp(18px, 2.6vw, 26px); font-weight: 650; }
+    .cartao .msg { margin: 0; font-size: clamp(18px, 2.6vw, 24px); color: var(--muted); max-width: 30em; overflow-wrap: anywhere; }
+
+    .botao-grande {
+      min-height: 72px; padding: 16px 36px; border: 0; border-radius: 20px; background: var(--accent); color: #fff;
+      font: inherit; font-size: clamp(20px, 3vw, 28px); font-weight: 700; cursor: pointer; touch-action: manipulation;
+    }
+    .botao-grande.claro { background: #e7f0fb; color: #124a97; }
+    .botao-grande:active { transform: scale(.98); }
+
+    .barra { width: min(420px, 100%); height: 8px; background: #dbe5f0; border-radius: 4px; overflow: hidden; }
+    .barra > div { height: 100%; width: 100%; background: var(--accent); transform-origin: left; }
+    .barra.rodando > div { animation: esvazia var(--tempo) linear forwards; }
+    @keyframes esvazia { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    .volta { margin: 0; font-size: clamp(15px, 2vw, 18px); color: var(--muted); }
+
+    .legenda { font-size: clamp(15px, 2.1vw, 20px); opacity: .85; margin: 0; }
+    .legenda strong { font-weight: 700; }
+
+    @media (max-width: 720px) {
+      main { padding: 16px; gap: 22px; }
+      .opcoes { grid-template-columns: 1fr; gap: 16px; }
+      button.opcao { min-height: 170px; border-radius: 22px; }
+      .cartao { border-radius: 22px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .girar { animation-duration: 2s; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; display: block; }
+      .marca, h1, p.sub, .legenda, #t-erro, #t-fechado, .botao-grande, .barra, .volta, .selo, #t-escolha { display: none !important; }
+      main { width: 100%; padding: 0; }
+      .cartao { box-shadow: none; border: 2px dashed #000; border-radius: 0; margin: 0; }
+      .cartao .numero, .cartao .rotulo, .cartao .info, .cartao h2 { color: #000; }
+    }
+  </style>
+</head>
+<body data-sem-menu>
+  <main id="principal" data-tela="escolha">
+    <div class="marca"><span class="logo" aria-hidden="true"></span> Atendimento</div>
+
+    <!-- Escolha do tipo de atendimento -->
+    <section class="tela" id="t-escolha" aria-labelledby="titulo-escolha">
+      <div>
+        <h1 id="titulo-escolha">Bem-vindo</h1>
+        <p class="sub">Toque na opção para retirar a sua senha</p>
+      </div>
+      <div class="opcoes" id="opcoes">
+        <button class="opcao" type="button" data-tipo="GERAL">
+          <span class="icone" aria-hidden="true">&#127915;</span>
+          <span class="titulo">Atendimento geral</span>
+          <span class="explica">Para quem não precisa de atendimento preferencial</span>
+          <span class="girando"><span class="girar" aria-hidden="true"></span> Gerando sua senha...</span>
+        </button>
+        <button class="opcao preferencial" type="button" data-tipo="PREFERENCIAL">
+          <span class="icone" aria-hidden="true">&#9733;</span>
+          <span class="titulo">Atendimento preferencial</span>
+          <span class="explica">Idosos, gestantes, lactantes, pessoas com deficiência e autistas</span>
+          <span class="girando"><span class="girar" aria-hidden="true"></span> Gerando sua senha...</span>
+        </button>
+      </div>
+      <p class="legenda">Em caso de dúvida, procure um atendente.</p>
+    </section>
+
+    <!-- Senha retirada -->
+    <section class="tela" id="t-sucesso" aria-live="polite" aria-labelledby="titulo-sucesso">
+      <div class="cartao" id="comprovante">
+        <div class="selo ok" aria-hidden="true">&#10003;</div>
+        <h2 id="titulo-sucesso">Senha retirada</h2>
+        <p class="rotulo" id="rotulo">Sua senha</p>
+        <p class="numero" id="numero">--</p>
+        <span class="chip" id="chip-tipo"></span>
+        <p class="info" id="info"></p>
+        <p class="passo">Guarde esta senha e aguarde ser chamado na TV da sala de espera.</p>
+        <div class="barra" id="barra"><div></div></div>
+        <p class="volta" id="volta"></p>
+        <button class="botao-grande claro" type="button" id="novo">Concluir</button>
+      </div>
+    </section>
+
+    <!-- Erro ao emitir -->
+    <section class="tela" id="t-erro" aria-labelledby="titulo-erro">
+      <div class="cartao">
+        <div class="selo erro" aria-hidden="true">!</div>
+        <h2 id="titulo-erro">Não foi possível gerar a senha</h2>
+        <p class="msg" id="erro" role="alert"></p>
+        <button class="botao-grande" type="button" id="tentar">Tentar de novo</button>
+        <p class="volta">Se o problema continuar, procure um atendente.</p>
+      </div>
+    </section>
+
+    <!-- Atendimento ainda não iniciado no dia -->
+    <section class="tela" id="t-fechado" aria-labelledby="titulo-fechado">
+      <div class="cartao">
+        <div class="selo aviso" aria-hidden="true">&#9719;</div>
+        <h2 id="titulo-fechado">Atendimento ainda não iniciado</h2>
+        <p class="msg">O atendimento de hoje ainda não começou. Procure a recepção para mais informações.</p>
+        <button class="botao-grande claro" type="button" id="verificar">Verificar novamente</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Tempo em que o comprovante fica na tela antes de voltar ao início (ms).
+    const TEMPO_COMPROVANTE = 10000;
+    // Tempo máximo de espera pela resposta da API (ms).
+    const TEMPO_LIMITE_API = 8000;
+
+    const principal = document.getElementById('principal');
+    const botoes = Array.from(document.querySelectorAll('button.opcao'));
+    const numero = document.getElementById('numero');
+    const info = document.getElementById('info');
+    const chipTipo = document.getElementById('chip-tipo');
+    const barra = document.getElementById('barra');
+    const volta = document.getElementById('volta');
+    const erro = document.getElementById('erro');
+
+    const ROTULO_TIPO = { GERAL: 'Atendimento geral', PREFERENCIAL: 'Atendimento preferencial' };
+
+    let timerReset = null;
+    let timerContagem = null;
+    let emitindo = false;
+    let ultimoTipo = 'GERAL';
+
+    function irPara(tela) {
+      principal.dataset.tela = tela;
+    }
+
+    function habilitar(ativo) {
+      botoes.forEach((b) => { b.disabled = !ativo; b.classList.remove('carregando'); });
+    }
+
+    function voltarAoInicio() {
+      clearTimeout(timerReset);
+      clearInterval(timerContagem);
+      timerReset = null;
+      barra.classList.remove('rodando');
+      numero.textContent = '--';
+      info.textContent = '';
+      erro.textContent = '';
+      habilitar(true);
+      irPara('escolha');
+    }
+
+    // o servidor responde isso quando o dia de atendimento ainda não foi aberto
+    const dia_fechado = (msg) => /ainda não foi iniciado/i.test(msg || '');
+
+    async function retirarSenha(tipo) {
+      if (emitindo) return;
+      emitindo = true;
+      ultimoTipo = tipo;
+      habilitar(false);
+      const clicado = botoes.find((b) => b.dataset.tipo === tipo);
+      if (clicado) clicado.classList.add('carregando');
+      irPara('gerando');
+      if (timerReset) clearTimeout(timerReset);
+
+      const controle = new AbortController();
+      const limite = setTimeout(() => controle.abort(), TEMPO_LIMITE_API);
+
+      try {
+        const resposta = await fetch('/api/tickets', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-operador': 'totem' },
+          body: JSON.stringify({ tipo }),
+          signal: controle.signal,
+        });
+        const dados = await resposta.json().catch(() => ({}));
+        const mensagem = dados.error && dados.error.message;
+        if (!resposta.ok || !dados.label) {
+          if (dia_fechado(mensagem)) {
+            habilitar(true);
+            irPara('fechado');
+            return;
+          }
+          throw new Error(mensagem || 'Não foi possível gerar a senha.');
+        }
+
+        numero.textContent = dados.label;
+        const hora = new Date(dados.issuedAt || Date.now()).toLocaleTimeString('pt-BR', {
+          hour: '2-digit', minute: '2-digit',
+        });
+        chipTipo.textContent = ROTULO_TIPO[tipo];
+        chipTipo.classList.toggle('pref', tipo === 'PREFERENCIAL');
+        info.textContent = 'Emitida às ' + hora;
+        habilitar(true);
+        irPara('sucesso');
+
+        // contagem regressiva para voltar ao início
+        barra.style.setProperty('--tempo', TEMPO_COMPROVANTE + 'ms');
+        barra.classList.remove('rodando');
+        void barra.offsetWidth; // reinicia a animação
+        barra.classList.add('rodando');
+        let restante = Math.round(TEMPO_COMPROVANTE / 1000);
+        volta.textContent = 'Voltando ao início em ' + restante + ' s';
+        clearInterval(timerContagem);
+        timerContagem = setInterval(() => {
+          restante -= 1;
+          if (restante > 0) volta.textContent = 'Voltando ao início em ' + restante + ' s';
+        }, 1000);
+        timerReset = setTimeout(voltarAoInicio, TEMPO_COMPROVANTE);
+      } catch (e) {
+        erro.textContent = e.name === 'AbortError'
+          ? 'Sem resposta do sistema. Tente novamente em instantes.'
+          : e.message;
+        habilitar(true);
+        irPara('erro');
+      } finally {
+        clearTimeout(limite);
+        emitindo = false;
+      }
+    }
+
+    botoes.forEach((b) => b.addEventListener('click', () => retirarSenha(b.dataset.tipo)));
+    document.getElementById('novo').addEventListener('click', voltarAoInicio);
+    document.getElementById('tentar').addEventListener('click', () => retirarSenha(ultimoTipo));
+    document.getElementById('verificar').addEventListener('click', () => retirarSenha(ultimoTipo));
+    // Imprimir comprovante, se a impressora térmica estiver configurada no navegador do totem.
+    document.getElementById('comprovante').addEventListener('dblclick', () => window.print());
+  </script>
+</body>
+</html>

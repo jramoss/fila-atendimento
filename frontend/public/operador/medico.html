@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Médico · Consultório</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <link rel="stylesheet" href="/operador/operador.css">
+</head>
+<body data-tempo-real>
+  <div id="aviso" role="status"></div>
+
+  <main>
+    <div class="pagina-topo">
+      <h1 class="titulo-tela">Consultório</h1>
+      <p class="subtitulo">Chame o próximo paciente da sua especialidade e finalize o atendimento ao terminar.</p>
+    </div>
+
+    <section class="card">
+      <div class="cartao-topo"><h2>Atendimento</h2></div>
+      <label class="campo">Médico
+        <select id="medico" class="escolha"></select>
+      </label>
+      <div class="acoes" style="margin-top:0">
+        <button id="chamar" class="acao-grande" type="button">Chamar próximo paciente</button>
+      </div>
+      <p class="ajuda" id="ajuda-chamar"></p>
+      <div class="acoes">
+        <button id="chamar-emergencia" class="acao-perigo" type="button">Chamar da sala de emergência</button>
+      </div>
+      <p class="ajuda" id="ajuda-emergencia"></p>
+
+      <div class="estado-vazio" id="sem-atual">
+        <strong>Nenhum paciente em atendimento</strong>
+        Chame o próximo da fila quando estiver pronto. A fila segue a prioridade e, dentro dela, a ordem de chegada.
+      </div>
+
+      <div class="atual" id="painel-atual" style="display:none">
+        <p class="rotulo-atual" id="rotulo-atual">Em atendimento</p>
+        <p class="senha" id="senha-atual">—</p>
+        <div class="chips" id="chips-atual"></div>
+        <p class="detalhe" id="detalhe-atual"></p>
+        <div class="acoes separador">
+          <button id="finalizar" class="acao-grande" type="button" style="min-height:56px">Finalizar atendimento</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cartao-topo">
+        <h2>Fila médica</h2>
+        <span class="contagem" id="contagem-medica"></span>
+      </div>
+      <p class="muted">Na ordem em que serão chamados: o primeiro da lista é o próximo.</p>
+      <ul class="fila" id="fila-medica"></ul>
+      <p class="vazio" id="vazio-medica" style="display:none">Ninguém aguardando atendimento médico.<br>Os pacientes aparecem aqui depois da triagem.</p>
+    </section>
+
+    <section class="card" id="cartao-emergencia">
+      <div class="cartao-topo">
+        <h2>Sala de emergência</h2>
+        <span class="contagem" id="contagem-emergencia"></span>
+      </div>
+      <p class="muted">Pacientes classificados como vermelho. São chamados antes da fila comum, na ordem da triagem.</p>
+      <ul class="fila" id="fila-emergencia"></ul>
+      <p class="vazio" id="vazio-emergencia" style="display:none">Ninguém na sala de emergência.</p>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/menu.js"></script>
+  <script src="/operador/operador.js"></script>
+  <script>
+    const O = window.Operador;
+    const $ = O.$;
+    const CHAVE_ATUAL = 'medico.atual';
+    let atual = null;
+
+    function medicoSelecionado() {
+      return $('medico').options[$('medico').selectedIndex] || null;
+    }
+
+    async function carregarMedicos() {
+      const d = await O.api('GET', '/api/medicos');
+      const sel = $('medico');
+      const guardado = localStorage.getItem('medico.escolhido');
+      sel.innerHTML = '';
+      // o médico logado só vê o próprio nome (o atendimento é sempre o dele)
+      const meu = O.sessaoAtual() ? O.sessaoAtual().medicoId : null;
+      d.itens.filter((m) => m.ativo && (!meu || m.id === meu)).forEach((m) => {
+        const o = document.createElement('option');
+        o.value = m.id;
+        o.textContent = m.nome + (m.salaNome ? ' · ' + m.salaNome : ' · sem sala');
+        sel.appendChild(o);
+      });
+      if (guardado) sel.value = guardado;
+      if (!sel.options.length) O.aviso('Nenhum médico ativo. Cadastre em /cadastros/ (aba Médicos).', 'erro');
+    }
+
+    $('medico').addEventListener('change', () => {
+      localStorage.setItem('medico.escolhido', $('medico').value);
+      carregarAtual();
+    });
+
+    // Estado vindo do servidor: o atendimento aberto deste médico.
+    let emergenciaAguardando = 0;
+
+    // Um atendimento por vez: enquanto houver paciente aberto, nenhum botão de chamada fica ativo.
+    function atualizarBotoes() {
+      $('chamar').disabled = !!atual;
+      $('chamar-emergencia').disabled = !!atual || emergenciaAguardando === 0;
+      // o motivo de cada botão desabilitado fica escrito logo abaixo dele
+      $('ajuda-chamar').textContent = atual ? 'Finalize o atendimento atual para chamar outro paciente.' : '';
+      $('ajuda-emergencia').textContent = atual
+        ? ''
+        : (emergenciaAguardando === 0 ? 'Ninguém aguardando na sala de emergência.' : emergenciaAguardando + ' aguardando na sala de emergência.');
+      // destaque sóbrio quando há paciente vermelho esperando
+      $('cartao-emergencia').classList.toggle('emergencia-ativa', emergenciaAguardando > 0);
+    }
+
+    function mostrarAtual(t, sala) {
+      atual = t;
+      atualizarBotoes();
+      $('sem-atual').style.display = t ? 'none' : '';
+      if (!t) {
+        $('painel-atual').style.display = 'none';
+        return;
+      }
+      const emergencia = t.status === 'EM_EMERGENCIA';
+      $('painel-atual').classList.toggle('emergencia', emergencia);
+      $('rotulo-atual').textContent = emergencia ? 'Em atendimento · Emergência' : 'Em atendimento';
+      $('senha-atual').textContent = t.label;
+
+      // chips de contexto: prioridade (com a cor), local e preferencial
+      const chips = $('chips-atual');
+      chips.innerHTML = '';
+      const novoChip = (texto, classe) => {
+        const c = document.createElement('span');
+        c.className = 'chip' + (classe ? ' ' + classe : '');
+        c.textContent = texto;
+        chips.appendChild(c);
+        return c;
+      };
+      const prio = O.rotuloPrioridade(t.priority);
+      if (prio) {
+        const cor = (O.PRIORIDADES.find((p) => p.valor === t.priority) || {}).cor;
+        const c = novoChip(prio);
+        if (cor) { c.style.background = cor; c.style.color = t.priority === 'URGENTE' ? '#1d1d1d' : '#fff'; }
+      }
+      const local = emergencia ? 'Sala de emergência' : (sala || '');
+      if (local) novoChip(local);
+      if (t.preferencial) novoChip('★ Preferencial', 'pref');
+      $('detalhe-atual').textContent = '';
+      $('painel-atual').style.display = '';
+    }
+
+    async function carregarAtual() {
+      const m = $('medico').value;
+      if (!m) return mostrarAtual(null);
+      try {
+        const r = await O.api('GET', '/api/medico/atual?medicoId=' + encodeURIComponent(m));
+        mostrarAtual(r.ticket, r.sala);
+      } catch (e) { mostrarAtual(null); }
+    }
+
+    $('chamar').addEventListener('click', async () => {
+      if (!$('medico').value) return O.aviso('Escolha o seu nome.', 'erro');
+      $('chamar').disabled = true;
+      try {
+        const r = await O.api('POST', '/api/medico/chamar', { medicoId: $('medico').value });
+        if (!r.ticket) O.aviso('Fila médica vazia.', 'info');
+        else O.aviso('Senha ' + r.ticket.label + ' chamada.', 'ok');
+        await carregarAtual();
+        await atualizarFila();
+      } catch (e) {
+        // ex.: já existe um paciente seu em atendimento: mostra o estado real
+        O.aviso(e.message, 'erro');
+        await carregarAtual();
+      }
+      finally { atualizarBotoes(); }
+    });
+
+    $('chamar-emergencia').addEventListener('click', async () => {
+      $('chamar-emergencia').disabled = true;
+      try {
+        const r = await O.api('POST', '/api/emergencia/chamar');
+        if (!r.ticket) O.aviso('Ninguém aguardando na sala de emergência.', 'info');
+        else O.aviso('Senha ' + r.ticket.label + ' chamada na sala de emergência.', 'ok');
+        await carregarAtual();
+        await atualizarFila();
+      } catch (e) {
+        O.aviso(e.message, 'erro');
+        await carregarAtual();
+      }
+      finally { atualizarBotoes(); }
+    });
+
+    // Sala de emergência: a foto vem do tempo real (o snapshot público já traz rótulo e status).
+    function atualizarEmergencia(snap) {
+      const secao = snap.filas.emergencia;
+      emergenciaAguardando = secao.total;
+      $('contagem-emergencia').textContent = secao.total + ' aguardando';
+      const n = O.renderFila($('fila-emergencia'), secao.itens, false);
+      $('vazio-emergencia').style.display = n ? 'none' : '';
+      atualizarBotoes();
+    }
+
+    // Alerta vermelho: atualiza a lista na hora (o banner e o som são do módulo comum).
+    O.aoAlertaEmergencia(() => O.api('GET', '/api/filas').then(atualizarEmergencia).catch(() => {}));
+
+    $('finalizar').addEventListener('click', async () => {
+      if (!atual) return;
+      const confirmou = await O.confirmar({
+        titulo: 'Finalizar o atendimento?',
+        texto: 'A senha ' + atual.label + ' sai da fila e fica registrada como concluída.',
+        rotulo: 'Finalizar atendimento',
+        perigo: false,
+      });
+      if (!confirmou) return;
+      try {
+        const t = await O.api('POST', '/api/tickets/' + atual.id + '/finalizar');
+        O.aviso('Atendimento ' + t.label + ' finalizado.', 'ok');
+        await carregarAtual();
+        await atualizarFila();
+      } catch (e) {
+        O.aviso(e.message, 'erro');
+        await carregarAtual();
+      }
+    });
+
+    // A fila vem da API de staff (com prioridade). O socket não traz prioridade.
+    async function atualizarFila() {
+      try {
+        const d = await O.api('GET', '/api/fila-medica');
+        $('contagem-medica').textContent = d.itens.length + ' aguardando';
+        const n = O.renderFila($('fila-medica'), d.itens, true);
+        $('vazio-medica').style.display = n ? 'none' : '';
+      } catch (e) { /* mantém a lista anterior */ }
+    }
+
+    O.aoAtualizarFilas((snap) => {
+      atualizarFila();
+      atualizarEmergencia(snap);
+    });
+    O.carregarSessao(['MEDICO']).then(() => {
+      O.conectarTempoReal();
+      carregarMedicos().then(carregarAtual).catch((e) => O.aviso(e.message, 'erro'));
+      atualizarFila();
+      O.api('GET', '/api/filas').then(atualizarEmergencia).catch(() => {});
+    }).catch(() => {});
+  </script>
+</body>
+</html>

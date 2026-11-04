@@ -1,0 +1,12 @@
+# Normaliza os finais de linha para LF no repositório e na cópia de trabalho
+# (evita "arquivo inteiro mudou" entre Windows, Linux e macOS, e mantém scripts e Docker funcionando).
+* text=auto eol=lf
+
+# Arquivos binários: nunca converter
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.mp4 binary
+*.webm binary

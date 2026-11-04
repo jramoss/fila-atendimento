@@ -1,0 +1,13 @@
+{
+  "name": "fila-atendimento-frontend",
+  "version": "1.0.0",
+  "description": "Telas da fila de atendimento (totem, TV, operadores, cadastros e painel). HTML, CSS e JS puros, servidos pelo backend.",
+  "scripts": {
+    "test": "node scripts/checar-sintaxe.js"
+  },
+  "license": "ISC",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  }
+}

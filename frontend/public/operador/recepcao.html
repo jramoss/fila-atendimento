@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recepção · Guichê</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <link rel="stylesheet" href="/operador/operador.css">
+</head>
+<body data-tempo-real>
+  <div id="aviso" role="status"></div>
+
+  <main>
+    <div class="pagina-topo">
+      <h1 class="titulo-tela">Recepção</h1>
+      <p class="subtitulo">Chame a próxima senha, confirme o paciente e envie para a triagem.</p>
+    </div>
+
+    <section class="card">
+      <div class="cartao-topo"><h2>Atendimento no guichê</h2></div>
+      <ol class="passos" id="passos" aria-label="Etapas do atendimento">
+        <li class="ativo">Chamar</li>
+        <li>Cadastrar</li>
+        <li>Enviar</li>
+      </ol>
+
+      <label class="campo">Guichê
+        <select id="guiche" class="escolha"></select>
+      </label>
+      <div class="acoes" style="margin-top:0">
+        <button id="chamar" class="acao-grande" type="button">Chamar próximo</button>
+      </div>
+      <p class="ajuda" id="ajuda-chamar"></p>
+
+      <div class="estado-vazio" id="sem-atual">
+        <strong>Nenhuma senha no guichê</strong>
+        Clique em Chamar próximo para atender a próxima senha da fila.
+      </div>
+
+      <div class="atual" id="painel-atual" style="display:none">
+        <p class="rotulo-atual">Senha no guichê</p>
+        <p class="senha" id="senha-atual">—</p>
+        <div class="chips">
+          <span class="chip" id="chip-guiche"></span>
+          <span class="chip pref" id="chip-pref" hidden>★ Preferencial</span>
+        </div>
+        <p class="detalhe" id="detalhe-atual"></p>
+
+        <form class="cadastro" id="form-cadastro" autocomplete="off">
+          <label>CPF <input name="cpf" required inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" maxlength="14"></label>
+          <label>Nome completo <input name="nome" required minlength="2" maxlength="120" autocomplete="off" placeholder="Nome e sobrenome"></label>
+          <label>Data de nascimento <input name="dataNascimento" type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa" maxlength="10"></label>
+          <label>Telefone <input name="telefone" type="tel" inputmode="tel" autocomplete="off" placeholder="(00) 00000-0000" maxlength="16"></label>
+          <div class="acoes largo">
+            <button type="submit" class="acao-grande" style="min-height:52px">Salvar cadastro e enviar para triagem</button>
+          </div>
+        </form>
+
+        <div class="acoes separador">
+          <button id="nao-compareceu" class="acao-perigo" type="button">Paciente não compareceu</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cartao-topo">
+        <h2>Aguardando na recepção</h2>
+        <span class="contagem" id="contagem-recepcao"></span>
+      </div>
+      <ul class="fila" id="fila-recepcao"></ul>
+      <p class="vazio" id="vazio-recepcao" style="display:none">Ninguém aguardando.<br>As novas senhas aparecem aqui assim que forem retiradas no totem.</p>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/menu.js"></script>
+  <script src="/operador/mascaras.js"></script>
+  <script src="/operador/operador.js"></script>
+  <script>
+    const O = window.Operador;
+    const $ = O.$;
+    const CHAVE_ATUAL = 'recepcao.atual';
+    let atual = null; // ticket no guichê
+
+    // Estado vindo do servidor: a senha aberta é a que o guichê está atendendo agora.
+    // Assim o painel se recupera mesmo se o navegador perder dados, e nada fica preso.
+    function mostrarAtual(t) {
+      const anterior = atual;
+      atual = t;
+      // outra senha (ou nenhuma): os dados digitados eram de outro paciente, então limpa o formulário
+      if (!anterior || !t || anterior.id !== t.id) $('form-cadastro').reset();
+      $('chamar').disabled = !!t;
+      // trilha de passos, texto de apoio e estado vazio acompanham o que está acontecendo no guichê
+      const passos = document.querySelectorAll('#passos li');
+      passos.forEach((li) => li.classList.remove('ativo', 'feito'));
+      $('ajuda-chamar').textContent = t ? 'Conclua o cadastro ou devolva a senha atual para chamar outra.' : '';
+      $('sem-atual').style.display = t ? 'none' : '';
+      if (!t) {
+        passos[0].classList.add('ativo');
+        $('painel-atual').style.display = 'none';
+        $('form-cadastro').reset();
+        return;
+      }
+      passos[0].classList.add('feito');
+      passos[1].classList.add('ativo');
+      $('senha-atual').textContent = t.label;
+      $('chip-guiche').textContent = guicheSelecionado().textContent || '';
+      $('chip-pref').hidden = !t.preferencial;
+      $('detalhe-atual').textContent = 'Confirme o paciente e faça o cadastro.';
+      $('painel-atual').style.display = '';
+    }
+
+    async function carregarAtual() {
+      const g = $('guiche').value;
+      if (!g) return mostrarAtual(null);
+      try {
+        const r = await O.api('GET', '/api/recepcao/atual?guicheId=' + encodeURIComponent(g));
+        mostrarAtual(r.ticket);
+      } catch (e) {
+        // falha de rede: mantém a tela e os dados digitados; a senha continua no guichê
+        O.aviso('Sem conexão com o servidor. Os dados digitados foram mantidos.', 'erro');
+      }
+    }
+
+    function guicheSelecionado() {
+      return $('guiche').options[$('guiche').selectedIndex] || { textContent: '' };
+    }
+
+    async function carregarGuiches() {
+      const d = await O.api('GET', '/api/guiches');
+      const sel = $('guiche');
+      const guardado = localStorage.getItem('recepcao.guiche');
+      sel.innerHTML = '';
+      d.itens.filter((g) => g.ativo).forEach((g) => {
+        const o = document.createElement('option');
+        o.value = g.id;
+        o.textContent = 'Guichê ' + g.codigo + (g.nome ? ' · ' + g.nome : '');
+        sel.appendChild(o);
+      });
+      if (guardado) sel.value = guardado;
+      if (!sel.options.length) O.aviso('Nenhum guichê ativo. Cadastre um guichê em /cadastros/.', 'erro');
+    }
+
+    $('guiche').addEventListener('change', () => {
+      localStorage.setItem('recepcao.guiche', $('guiche').value);
+      carregarAtual();
+    });
+
+    $('chamar').addEventListener('click', async () => {
+      if (!$('guiche').value) return O.aviso('Escolha um guichê.', 'erro');
+      $('chamar').disabled = true;
+      try {
+        const r = await O.api('POST', '/api/recepcao/chamar', { guicheId: $('guiche').value });
+        if (!r.ticket) O.aviso('Ninguém aguardando na recepção.', 'info');
+        else {
+          mostrarAtual(r.ticket);
+          O.aviso('Senha ' + r.ticket.label + ' chamada.', 'ok');
+          // o próximo passo é o CPF: o foco já vai para o campo
+          setTimeout(() => { if (fCadastro && fCadastro.cpf) fCadastro.cpf.focus(); }, 50);
+        }
+      } catch (e) { O.aviso(e.message, 'erro'); await carregarAtual(); }
+      finally { $('chamar').disabled = !!atual; }
+    });
+
+    // --- máscaras e preenchimento pelo CPF -------------------------------------------
+    const M = window.Mascaras;
+    const fCadastro = $('form-cadastro');
+    M.ligar(fCadastro.cpf, M.cpf);
+    M.ligar(fCadastro.nome, M.nome, { capitalizarAoSair: true, modo: 'fim' });
+    M.ligar(fCadastro.dataNascimento, M.data);
+    M.ligar(fCadastro.telefone, M.telefone);
+
+    // Só a última busca pode preencher o formulário (respostas antigas são descartadas)
+    let buscaPaciente = 0;
+    fCadastro.cpf.addEventListener('input', () => {
+      const digitos = M.soDigitos(fCadastro.cpf.value);
+      if (digitos.length === 11 && M.cpfValido(digitos)) buscarPaciente(digitos);
+    });
+
+    // CPF já cadastrado: preenche nome, data e telefone. CPF novo (404): o operador digita.
+    async function buscarPaciente(cpf) {
+      const id = ++buscaPaciente;
+      try {
+        const r = await fetch('/api/pacientes/busca', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ cpf: cpf }),
+        });
+        // descarta a resposta se outra busca começou ou se o CPF do formulário já mudou
+        if (id !== buscaPaciente || !r.ok) return;
+        const p = await r.json();
+        if (M.soDigitos(fCadastro.cpf.value) !== cpf) return;
+        fCadastro.nome.value = p.nome;
+        fCadastro.dataNascimento.value = M.dataDeIso(p.dataNascimento);
+        fCadastro.telefone.value = M.telefone(p.telefone || '');
+        O.aviso('Paciente já cadastrado: dados preenchidos. Confira antes de salvar.', 'info');
+      } catch (e) { /* sem rede: o operador preenche à mão */ }
+    }
+
+    $('form-cadastro').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!atual) return;
+      const f = ev.target;
+      if (!M.cpfValido(f.cpf.value)) return O.aviso('CPF inválido. Confira os 11 números.', 'erro');
+      const nascimento = M.dataParaIso(f.dataNascimento.value);
+      if (!M.nomeTemLetra(f.nome.value)) return O.aviso('Informe o nome do paciente.', 'erro');
+      if (nascimento.invalida) return O.aviso('Data de nascimento inválida. Use dd/mm/aaaa.', 'erro');
+      const corpo = {
+        cpf: M.soDigitos(f.cpf.value),
+        nome: M.nomeProprio(f.nome.value),
+        dataNascimento: nascimento.iso,
+        telefone: f.telefone.value.trim() || null,
+      };
+      f.nome.value = corpo.nome;
+      try {
+        const t = await O.api('POST', '/api/tickets/' + atual.id + '/cadastro', corpo);
+        O.aviso('Cadastro salvo. Senha ' + t.label + ' enviada para a triagem.', 'ok');
+        await carregarAtual();
+      } catch (e) {
+        // ex.: a senha já mudou em outra tela: mostra o estado real do guichê
+        O.aviso(e.message, 'erro');
+        await carregarAtual();
+      }
+    });
+
+    $('nao-compareceu').addEventListener('click', async () => {
+      if (!atual) return;
+      const confirmou = await O.confirmar({
+        titulo: 'Devolver a senha ' + atual.label + '?',
+        texto: 'Ela volta para a fila da recepção e o guichê fica livre para chamar outra senha.',
+        rotulo: 'Devolver à fila',
+        perigo: true,
+      });
+      if (!confirmou) return;
+      try {
+        const t = await O.api('POST', '/api/tickets/' + atual.id + '/voltar-recepcao');
+        O.aviso('Senha ' + t.label + ' devolvida à fila. O guichê está livre.', 'ok');
+        await carregarAtual();
+      } catch (e) {
+        O.aviso(e.message, 'erro');
+        await carregarAtual();
+      }
+    });
+
+    O.aoAtualizarFilas((snap) => {
+      const itens = snap.filas.recepcao.itens;
+      $('contagem-recepcao').textContent = snap.filas.recepcao.total + ' aguardando';
+      const n = O.renderFila($('fila-recepcao'), itens, false);
+      $('vazio-recepcao').style.display = n ? 'none' : '';
+    });
+
+    O.carregarSessao(['RECEPCAO', 'ADMIN']).then(() => {
+    O.conectarTempoReal();
+    carregarGuiches().then(carregarAtual).catch((e) => O.aviso(e.message, 'erro'));
+    // lista inicial (o socket atualiza depois)
+    O.api('GET', '/api/filas').then((snap) => {
+      $('contagem-recepcao').textContent = snap.filas.recepcao.total + ' aguardando';
+      const n = O.renderFila($('fila-recepcao'), snap.filas.recepcao.itens, false);
+      $('vazio-recepcao').style.display = n ? 'none' : '';
+    }).catch(() => {});
+    }).catch(() => {});
+  </script>
+</body>
+</html>

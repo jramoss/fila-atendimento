@@ -1,0 +1,43 @@
+{
+  "name": "fila-atendimento-backend",
+  "version": "1.0.0",
+  "description": "Backend de filas de atendimento clínico em tempo real (API, tempo real e banco)",
+  "main": "dist/src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --env-file-if-exists=../.env dist/src/server.js",
+    "dev": "tsc -p tsconfig.json --watch",
+    "migrate": "node --env-file-if-exists=../.env dist/src/db/migrate-cli.js",
+    "test": "tsc -p tsconfig.json && node --env-file-if-exists=../.env --test dist/test/"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^18.0.9",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.3",
+    "express-session": "^1.19.0",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/connect-pg-simple": "^7.0.3",
+    "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "socket.io-client": "^4.8.4",
+    "typescript": "^5.9.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  }
+}

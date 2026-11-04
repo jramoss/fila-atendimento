@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel gerencial · Atendimento</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <style>
+    :root { --bg:#eef2f7; --card:#fff; --text:#1d2a3a; --muted:#64748b; --accent:#1d6fd8; --ok:#1a7f4b; --alerta:#b45309; --perigo:#b42318; --border:#dbe3ee; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    .faixa-painel { background:#fff; border-bottom:1px solid var(--border); padding:12px 24px; display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:space-between; align-items:center; }
+    .faixa-painel h1 { margin:0; font-size:20px; overflow-wrap:anywhere; }
+    .faixa-info { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; font-size:13px; }
+    .faixa-info #relogio { font-weight:700; font-variant-numeric:tabular-nums; }
+    main { max-width:1200px; margin:20px auto; padding:0 16px; display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+    h2 { margin:0 0 10px; font-size:16px; }
+    .muted { color:var(--muted); font-size:13px; margin:0; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; min-width:0; overflow-wrap:anywhere; }
+    .kpi .rotulo { font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+    .kpi .valor { font-size:34px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .kpi .sub { font-size:13px; color:var(--muted); }
+    .kpi.alerta .valor { color:var(--alerta); }
+    .kpi.perigo .valor { color:var(--perigo); }
+    .duas { display:grid; grid-template-columns:1.2fr 1fr; gap:18px; }
+    .duas > * { min-width:0; }
+    @media (max-width:900px) { .duas { grid-template-columns:minmax(0,1fr); } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px 18px; min-width:0; }
+    .rolagem { overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--border); }
+    th { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; }
+    td.n { text-align:right; font-variant-numeric:tabular-nums; }
+    td, th { overflow-wrap:anywhere; }
+    .barra-linha { display:grid; grid-template-columns:130px 1fr 50px; gap:10px; align-items:center; margin:8px 0; font-size:14px; }
+    @media (max-width:600px) {
+      .faixa-painel { padding:10px 16px; }
+      .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+      .kpi { padding:12px 12px; }
+      .kpi .valor { font-size:26px; }
+      .kpi .sub { overflow-wrap:anywhere; }
+      .barra-linha { grid-template-columns:96px 1fr 40px; gap:8px; }
+      .card { padding:14px 14px; }
+      th, td { padding:8px 4px; }
+    }
+    .trilho { background:#e8eef6; border-radius:6px; height:14px; overflow:hidden; }
+    .preench { height:100%; border-radius:6px; background:var(--accent); transition:width .4s; }
+    .p-EMERGENCIA { background:#b42318 !important; } .p-MUITO_URGENTE { background:#e8590c !important; }
+    .p-URGENTE { background:#f2a900 !important; } .p-POUCO_URGENTE { background:#2f9e44 !important; } .p-NAO_URGENTE { background:#1c7ed6 !important; }
+    .telas { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr)); gap:10px; }
+    .telas a { display:block; background:#f7f9fc; border:1px solid var(--border); border-radius:12px; padding:12px 14px; text-decoration:none; color:var(--text); min-height:44px; overflow-wrap:anywhere; }
+    .telas a strong { display:block; color:var(--accent); font-size:15px; }
+    .telas a span { font-size:12px; color:var(--muted); }
+    .vazio { color:var(--muted); font-size:14px; margin:6px 0 0; }
+    footer { text-align:center; color:var(--muted); font-size:12px; padding:18px 16px; overflow-wrap:anywhere; }
+    @media (max-width:420px) { .telas { grid-template-columns:minmax(0,1fr); } }
+    /* Dia de atendimento */
+    .dia-card { display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; justify-content:space-between; }
+    .dia-card .dia-texto { min-width:0; flex:1 1 320px; }
+    .dia-card h2 { margin:0 0 4px; }
+    .dia-card p { margin:0; overflow-wrap:anywhere; }
+    .dia-card button { min-height:44px; padding:10px 18px; }
+    .dia-card button.inicio { background:#17794a; }
+    .dia-card button.inicio:hover { background:#11603a; }
+    .dia-card button.fim { background:#b42318; }
+    .dia-card button.fim:hover { background:#961d14; }
+    .dia-card button:disabled { opacity:.6; cursor:wait; }
+    .dia-estado-aberto { color:var(--ok); font-weight:650; }
+    .dia-estado-fechado { color:#8a5a00; font-weight:650; }
+    /* Modal de confirmação */
+    .modal-fundo { position:fixed; inset:0; background:rgba(15,42,68,.55); display:flex; align-items:center; justify-content:center; padding:16px; z-index:100; }
+    .modal-fundo.oculto { display:none; }
+    .modal { background:#fff; border-radius:16px; padding:22px 22px 18px; width:min(460px,100%); box-shadow:0 20px 50px rgba(0,0,0,.3); }
+    .modal h2 { margin:0 0 8px; font-size:18px; }
+    .modal p { margin:0 0 12px; overflow-wrap:anywhere; }
+    .modal .erro-modal { display:none; padding:10px 12px; border-radius:10px; background:#fbe8e6; color:var(--perigo); margin:0 0 12px; }
+    .modal .erro-modal.visivel { display:block; }
+    .modal-acoes { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; }
+    .modal-acoes button { min-height:44px; }
+    .modal-acoes button.cancelar { background:#fff; color:var(--text); border:1px solid #c9d4e2; }
+    .modal-acoes button.inicio { background:#17794a; color:#fff; }
+    .modal-acoes button.fim { background:#b42318; color:#fff; }
+    .modal-acoes button:disabled { opacity:.6; cursor:wait; }
+    @media (max-width:600px) { .modal-acoes button { flex:1 1 auto; } }
+    /* DataTables (médicos em atendimento): cores pelas variáveis CSS da biblioteca */
+    .dt-container { --dt-paging-button_border-radius:8px; color:var(--text); font:inherit; }
+    table.dataTable { width:100% !important; border-collapse:collapse; }
+    table.dataTable thead th { cursor:pointer; }
+    table.dataTable thead th.dt-orderable-asc::after,
+    table.dataTable thead th.dt-orderable-desc::after { opacity:.5; }
+    /* Equipe agora */
+    .equipe-colunas { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    @media (max-width:640px) { .equipe-colunas { grid-template-columns:1fr; } }
+    .equipe-colunas h3 { margin:0 0 8px; font-size:15px; display:flex; align-items:center; gap:8px; }
+    .contagem { background:#e7f0fb; color:var(--accent); border-radius:999px; padding:1px 9px; font-size:13px; }
+    .contagem.pausa { background:#fff4e0; color:#8a5a00; }
+    .equipe-lista { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+    .equipe-lista li { background:#f7f9fc; border:1px solid var(--border); border-radius:10px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; }
+    .equipe-papel { font-size:13px; color:var(--muted); }
+    .equipe-motivo { font-size:13px; color:#8a5a00; font-weight:650; }
+
+    /* ===== Visual renovado ===== */
+    body { background:#eef2f7; }
+    main { max-width:1200px; margin:8px auto 56px; gap:22px; }
+    .faixa-painel { background:transparent; border:0; max-width:1200px; margin:24px auto 0; padding:0 16px; align-items:flex-end; }
+    .faixa-titulo h1 { font-size:28px; letter-spacing:-.02em; }
+    .subtitulo { margin:2px 0 0; color:var(--muted); font-size:15px; }
+    .faixa-info { font-size:13px; color:var(--muted); }
+    .faixa-info #relogio { color:var(--text); font-size:15px; }
+    #atualizado.velho { color:#8a5a00; font-weight:650; }
+    #atualizado.velho::before { content:"⚠ "; }
+
+    .card { border-radius:16px; box-shadow:0 1px 2px rgba(16,24,40,.05), 0 6px 18px rgba(16,24,40,.05); padding:20px; }
+    /* títulos de seção (Agora, Hoje): pequenos e discretos; o conteúdo é quem chama a atenção */
+    main > section:not(.card) > h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#52637a; }
+    .card h2 { font-size:17px; }
+
+    /* cartão do dia: a cor da borda mostra o estado */
+    .dia-card { border-left:6px solid #98a2b3; }
+    .dia-card.aberto { border-left-color:var(--ok); }
+    .dia-card .dia-estado-aberto::before { content:"● "; }
+    .dia-card .dia-estado-fechado::before { content:"○ "; }
+
+    /* indicadores: cartões de mesma altura, com borda e ícone nos alertas (nunca só cor) */
+    .kpi { display:flex; flex-direction:column; border-radius:16px; box-shadow:0 1px 2px rgba(16,24,40,.05); padding:16px 18px; border-top:3px solid transparent; }
+    .kpi .rotulo { font-size:12px; font-weight:650; letter-spacing:.06em; }
+    .kpi .valor { margin-top:6px; }
+    .kpi .sub { margin-top:auto; padding-top:4px; }
+    .kpi.alerta { border-top-color:var(--alerta); background:#fffaf2; }
+    .kpi.perigo { border-top-color:var(--perigo); background:#fff6f5; }
+    .kpi.alerta .sub::before { content:"⚠ "; color:var(--alerta); }
+    .kpi.perigo .sub::before { content:"⛔ "; }
+
+    /* tabelas e listas */
+    table.dataTable thead th, .card table th { background:#f4f7fb; }
+    td.n { font-weight:650; }
+    .vazio { text-align:center; padding:18px 12px; border:1px dashed var(--border); border-radius:12px; background:#fafcfe; }
+
+    /* equipe com avatar */
+    .equipe-lista li { flex-direction:row; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; }
+    .avatar { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:#dbe8f7; color:#1d4f91; font-size:13px; font-weight:700; }
+    .equipe-pausa .avatar { background:#fbe9c8; color:#8a5a00; }
+    .equipe-info { display:grid; gap:1px; min-width:0; }
+    .equipe-info strong { overflow-wrap:anywhere; }
+    .contagem { font-weight:700; }
+
+    /* atalhos para as telas */
+    .telas a { border-radius:14px; transition:border-color .12s ease, box-shadow .12s ease, transform .12s ease; }
+    .telas a:hover { border-color:#b7cdea; box-shadow:0 4px 14px rgba(29,111,216,.12); transform:translateY(-1px); }
+
+    @media (max-width:900px) {
+      .faixa-painel { margin-top:16px; }
+      .faixa-titulo h1 { font-size:22px; }
+    }
+  </style>
+  <!-- DataTables 3.1.2 (cdnjs): ordenação da tabela de médicos em atendimento -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/datatables.net-dt/3.1.2/css/dataTables.dataTables.min.css" integrity="sha512-Fapso8OErp8BpjFe8tsrqLsx1+Boxinqrjp77QiEcb8sviyNgVRD24Vc987tFJ3POccwFSuEXC3HZZt3NDoqow==" crossorigin="anonymous">
+</head>
+<body data-tempo-real>
+  <div class="faixa-painel">
+    <div class="faixa-titulo">
+      <h1>Painel gerencial</h1>
+      <p class="subtitulo">Como está o atendimento agora, em tempo real.</p>
+    </div>
+    <div class="faixa-info" aria-live="off">
+      <span id="relogio">--:--</span>
+      <span id="atualizado" class="muted">—</span>
+    </div>
+  </div>
+
+  <main>
+    <section class="card dia-card" aria-labelledby="dia-titulo">
+      <div class="dia-texto">
+        <h2 id="dia-titulo">Dia de atendimento</h2>
+        <p id="dia-estado" class="muted" aria-live="polite">Verificando...</p>
+      </div>
+      <button type="button" id="dia-acao" class="inicio" disabled>Carregando...</button>
+    </section>
+
+    <section>
+      <h2>Agora</h2>
+      <div class="cards">
+        <div class="kpi" id="k-recepcao"><div class="rotulo">Aguardando recepção</div><div class="valor">–</div><div class="sub" id="s-recepcao"></div></div>
+        <div class="kpi" id="k-triagem"><div class="rotulo">Aguardando triagem</div><div class="valor">–</div><div class="sub" id="s-triagem"></div></div>
+        <div class="kpi" id="k-medica"><div class="rotulo">Fila médica</div><div class="valor">–</div><div class="sub" id="s-medica"></div></div>
+        <div class="kpi" id="k-atendimento"><div class="rotulo">Em atendimento</div><div class="valor">–</div><div class="sub" id="s-atendimento"></div></div>
+        <div class="kpi" id="k-guiches"><div class="rotulo">Guichês ocupados</div><div class="valor">–</div><div class="sub" id="s-guiches"></div></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Hoje</h2>
+      <div class="cards">
+        <div class="kpi"><div class="rotulo">Senhas emitidas</div><div class="valor" id="h-emitidos">–</div></div>
+        <div class="kpi"><div class="rotulo">Atendimentos finalizados</div><div class="valor" id="h-finalizados">–</div></div>
+        <div class="kpi"><div class="rotulo">Cancelados</div><div class="valor" id="h-cancelados">–</div></div>
+        <div class="kpi"><div class="rotulo">Espera até o médico</div><div class="valor" id="t-espera">–</div><div class="sub">minutos, em média</div></div>
+        <div class="kpi"><div class="rotulo">Espera na fila médica</div><div class="valor" id="t-fila">–</div><div class="sub">minutos, em média</div></div>
+        <div class="kpi"><div class="rotulo">Duração do atendimento</div><div class="valor" id="t-duracao">–</div><div class="sub">minutos, em média</div></div>
+      </div>
+    </section>
+
+    <div class="duas">
+      <section class="card">
+        <h2>Filas</h2>
+        <div class="rolagem">
+        <table>
+          <thead><tr><th>Etapa</th><th class="n">Total</th><th class="n">Espera mais longa</th></tr></thead>
+          <tbody id="tb-filas"></tbody>
+        </table>
+        </div>
+        <p class="vazio" id="vazio-filas" style="display:none">Nenhuma senha em espera no momento.</p>
+      </section>
+
+      <section class="card">
+        <h2>Prioridade na fila médica</h2>
+        <div id="prioridades"></div>
+        <p class="vazio" id="vazio-prioridades" style="display:none">Fila médica vazia.</p>
+        <h2 style="margin-top:18px">Chamadas hoje</h2>
+        <div class="barra-linha"><span>Recepção</span><div class="trilho"><div class="preench" id="c-recepcao" style="width:0"></div></div><span id="n-recepcao">0</span></div>
+        <div class="barra-linha"><span>Triagem</span><div class="trilho"><div class="preench" id="c-triagem" style="width:0"></div></div><span id="n-triagem">0</span></div>
+        <div class="barra-linha"><span>Médicos</span><div class="trilho"><div class="preench" id="c-medico" style="width:0"></div></div><span id="n-medico">0</span></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="equipe-titulo">
+      <h2 id="equipe-titulo">Equipe agora</h2>
+      <p class="muted">Operadores com sessão aberta. Em pausa, mostra o motivo e desde quando.</p>
+      <div class="equipe-colunas">
+        <div>
+          <h3>Logados <span id="n-logados" class="contagem">0</span></h3>
+          <ul class="equipe-lista" id="lista-logados"></ul>
+          <p class="vazio" id="vazio-logados" style="display:none">Ninguém logado.</p>
+        </div>
+        <div>
+          <h3>Em pausa <span id="n-pausa" class="contagem pausa">0</span></h3>
+          <ul class="equipe-lista" id="lista-pausa"></ul>
+          <p class="vazio" id="vazio-pausa">Ninguém em pausa.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Médicos em atendimento agora</h2>
+      <div class="rolagem">
+      <table>
+        <thead><tr><th>Senha</th><th>Médico</th><th>Sala</th><th>Desde</th></tr></thead>
+        <tbody id="tb-em-curso"></tbody>
+      </table>
+      </div>
+      <p class="vazio" id="vazio-em-curso" style="display:none">Nenhum atendimento em curso.</p>
+    </section>
+
+    <section class="card">
+      <h2>Telas do sistema</h2>
+      <p class="muted" style="margin-bottom:12px">Atalhos para todas as funções. Abra a partir de qualquer computador da rede.</p>
+      <div class="telas">
+        <a href="/totem/"><strong>Totem</strong><span>Paciente retira a senha</span></a>
+        <a href="/operador/recepcao.html"><strong>Recepção</strong><span>Chamar, cadastrar, devolver à fila</span></a>
+        <a href="/operador/triagem.html"><strong>Triagem</strong><span>Chamar e definir prioridade</span></a>
+        <a href="/operador/medico.html"><strong>Médico</strong><span>Chamar e finalizar atendimento</span></a>
+        <a href="/tv/"><strong>TV da sala de espera</strong><span>Painel de chamadas</span></a>
+        <a href="/cadastros/"><strong>Cadastros</strong><span>Guichês, salas e médicos</span></a>
+        <a href="/"><strong>Rotas da API</strong><span>Lista de endpoints</span></a>
+        <a href="/healthz"><strong>Saúde do sistema</strong><span>Verifica o banco de dados</span></a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Confirmação de início e fim do dia -->
+  <div id="dia-fundo" class="modal-fundo oculto">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dia-modal-titulo" aria-describedby="dia-modal-texto">
+      <h2 id="dia-modal-titulo">Confirmar</h2>
+      <p id="dia-modal-texto"></p>
+      <p id="dia-modal-erro" class="erro-modal" role="alert"></p>
+      <div class="modal-acoes">
+        <button type="button" class="cancelar" id="dia-modal-cancelar">Cancelar</button>
+        <button type="button" id="dia-modal-ok">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Dados atualizados automaticamente. Sem nomes de pacientes nesta tela.</footer>
+
+  <script src="/assets/menu.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/datatables.net/3.1.2/dataTables.min.js" integrity="sha512-EQ/nG4MQptmOBvhC0Uvspkpjv7tAm0NFgL1DZon7qzXYZm1ITQ5G+/wFyQ6DFtv+9ZdsBQl0B//EZ/jyCueqOw==" crossorigin="anonymous"></script>
+  <script src="/operador/operador.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const ROTULO = {
+      AGUARDANDO_RECEPCAO: 'Aguardando recepção', EM_RECEPCAO: 'No guichê',
+      AGUARDANDO_TRIAGEM: 'Aguardando triagem', EM_TRIAGEM: 'Em triagem',
+      AGUARDANDO_MEDICO: 'Aguardando médico', EM_ATENDIMENTO: 'Em atendimento',
+    };
+    const PRIO = {
+      EMERGENCIA: 'Emergência', MUITO_URGENTE: 'Muito urgente', URGENTE: 'Urgente',
+      POUCO_URGENTE: 'Pouco urgente', NAO_URGENTE: 'Não urgente',
+    };
+    const ORDEM_PRIO = Object.keys(PRIO);
+    const fmtMin = (v) => (v === null || v === undefined ? '–' : v.toFixed(1).replace('.', ',') + ' min');
+    const hora = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+    function atualizarRelogio() { $('relogio').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    setInterval(atualizarRelogio, 1000); atualizarRelogio();
+
+    function kpi(id, valor, sub, nivel) {
+      const el = $(id);
+      el.querySelector('.valor').textContent = valor;
+      if (sub !== undefined) el.querySelector('.sub').textContent = sub;
+      el.classList.toggle('alerta', nivel === 'alerta');
+      el.classList.toggle('perigo', nivel === 'perigo');
+    }
+
+    function porStatus(filas, status) {
+      return filas.find((f) => f.status === status) || { total: 0, esperaMaximaMin: 0 };
+    }
+
+    function renderizar(d) {
+      const fila = (s) => porStatus(d.filas, s);
+      const rec = fila('AGUARDANDO_RECEPCAO'), tri = fila('AGUARDANDO_TRIAGEM'), med = fila('AGUARDANDO_MEDICO'), atd = fila('EM_ATENDIMENTO');
+
+      kpi('k-recepcao', rec.total, rec.total ? 'mais antiga: ' + fmtMin(rec.esperaMaximaMin) : 'ninguém esperando',
+        rec.esperaMaximaMin > 30 ? 'alerta' : '');
+      kpi('k-triagem', tri.total, tri.total ? 'mais antiga: ' + fmtMin(tri.esperaMaximaMin) : 'ninguém esperando',
+        tri.esperaMaximaMin > 20 ? 'alerta' : '');
+      kpi('k-medica', med.total, med.total ? 'mais antiga: ' + fmtMin(med.esperaMaximaMin) : 'ninguém esperando',
+        med.esperaMaximaMin > 60 ? 'perigo' : (med.esperaMaximaMin > 30 ? 'alerta' : ''));
+      kpi('k-atendimento', atd.total, 'consultórios em uso', '');
+      const r = d.recursos;
+      kpi('k-guiches', r.guichesOcupados + ' / ' + r.guichesAtivos, r.salasAtivas + ' salas · ' + r.medicosAtivos + ' médicos ativos', '');
+
+      $('h-emitidos').textContent = d.hoje.emitidos;
+      $('h-finalizados').textContent = d.hoje.finalizados;
+      $('h-cancelados').textContent = d.hoje.cancelados;
+      $('t-espera').textContent = fmtMin(d.tempos.esperaAteMedicoMin);
+      $('t-fila').textContent = fmtMin(d.tempos.esperaFilaMedicaMin);
+      $('t-duracao').textContent = fmtMin(d.tempos.duracaoAtendimentoMin);
+
+      // filas
+      const tb = $('tb-filas');
+      tb.innerHTML = '';
+      const ordem = ['AGUARDANDO_RECEPCAO', 'EM_RECEPCAO', 'AGUARDANDO_TRIAGEM', 'EM_TRIAGEM', 'AGUARDANDO_MEDICO', 'EM_ATENDIMENTO'];
+      ordem.forEach((s) => {
+        const f = porStatus(d.filas, s);
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td class="n"></td><td class="n"></td>';
+        tr.children[0].textContent = ROTULO[s];
+        tr.children[1].textContent = f.total;
+        tr.children[2].textContent = f.total ? fmtMin(f.esperaMaximaMin) : '–';
+        tb.appendChild(tr);
+      });
+      $('vazio-filas').style.display = d.filas.length ? 'none' : '';
+
+      // prioridades
+      const pr = $('prioridades');
+      pr.innerHTML = '';
+      const total = d.prioridadesNaFilaMedica.reduce((s, p) => s + p.total, 0) || 1;
+      ORDEM_PRIO.forEach((k) => {
+        const item = d.prioridadesNaFilaMedica.find((p) => p.prioridade === k);
+        const n = item ? item.total : 0;
+        const linha = document.createElement('div');
+        linha.className = 'barra-linha';
+        linha.innerHTML = '<span></span><div class="trilho"><div class="preench"></div></div><span class="n"></span>';
+        linha.children[0].textContent = PRIO[k];
+        linha.children[1].firstElementChild.classList.add('p-' + k);
+        linha.children[1].firstElementChild.style.width = Math.round((n / total) * 100) + '%';
+        linha.children[2].textContent = n;
+        pr.appendChild(linha);
+      });
+      $('vazio-prioridades').style.display = d.prioridadesNaFilaMedica.length ? 'none' : '';
+
+      // chamadas do dia
+      const maxC = Math.max(1, d.chamadasHoje.recepcao, d.chamadasHoje.triagem, d.chamadasHoje.medico);
+      [['recepcao', 'c-recepcao', 'n-recepcao'], ['triagem', 'c-triagem', 'n-triagem'], ['medico', 'c-medico', 'n-medico']].forEach(([k, b, n]) => {
+        $(b).style.width = Math.round((d.chamadasHoje[k] / maxC) * 100) + '%';
+        $(n).textContent = d.chamadasHoje[k];
+      });
+
+      // médicos em atendimento
+      const linhasEm = [];
+      d.atendimentosEmCurso.forEach((a) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td>';
+        tr.children[0].textContent = a.ticket;
+        tr.children[1].textContent = a.medico;
+        tr.children[2].textContent = a.sala || '–';
+        tr.children[3].textContent = hora(a.desde);
+        linhasEm.push(tr);
+      });
+      atualizarEmCurso(linhasEm);
+      $('vazio-em-curso').style.display = d.atendimentosEmCurso.length ? 'none' : '';
+
+      renderizarEquipe(d.equipe || []);
+
+      ultimaAtualizacao = Date.now();
+      mostrarAtualizacao();
+    }
+
+    // "atualizado há N s": avisa quando o painel ficou muito tempo sem receber dados novos
+    let ultimaAtualizacao = null;
+    function mostrarAtualizacao() {
+      const el = $('atualizado');
+      if (ultimaAtualizacao === null) return;
+      const seg = Math.max(0, Math.round((Date.now() - ultimaAtualizacao) / 1000));
+      el.textContent = seg < 5 ? 'atualizado agora' : (seg < 60 ? 'atualizado há ' + seg + ' s' : 'sem atualizar há ' + Math.floor(seg / 60) + ' min');
+      el.classList.toggle('velho', seg > 30);
+    }
+    setInterval(mostrarAtualizacao, 5000);
+
+    // Médicos em atendimento: ordenação pelo DataTables (sem paginação: a lista é curta e ao vivo)
+    const dtEmCurso = (typeof DataTable !== 'undefined')
+      ? new DataTable(document.getElementById('tb-em-curso').closest('table'), {
+          paging: false, searching: false, info: false, order: [], autoWidth: false,
+          language: { emptyTable: '', zeroRecords: '' },
+          layout: { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null },
+        })
+      : null;
+
+    function atualizarEmCurso(linhas) {
+      if (dtEmCurso) {
+        dtEmCurso.clear();
+        dtEmCurso.rows.add(linhas);
+        dtEmCurso.draw(false);
+      } else {
+        const tb = document.getElementById('tb-em-curso');
+        tb.innerHTML = '';
+        linhas.forEach((tr) => tb.appendChild(tr));
+      }
+    }
+
+    // Equipe: logados e em pausa (dados do resumo; a lista é atualizada a cada resposta do painel)
+    const ROTULO_PAPEL_EQUIPE = { RECEPCAO: 'Recepção', TRIAGEM: 'Triagem', MEDICO: 'Médico', ADMIN: 'Administrador' };
+    const ROTULO_MOTIVO_EQUIPE = { INTERVALO: 'Intervalo', ALMOCO: 'Almoço', REUNIAO: 'Reunião', TREINAMENTO: 'Treinamento', OUTRO: 'Outro' };
+
+    // "Maria Souza" → "MS"
+    function iniciaisEquipe(nome) {
+      const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+      if (!partes.length) return '?';
+      return (partes[0].charAt(0) + (partes.length > 1 ? partes[partes.length - 1].charAt(0) : '')).toUpperCase();
+    }
+
+    function itemEquipe(o) {
+      const li = document.createElement('li');
+      if (o.pausado) li.className = 'equipe-pausa';
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.textContent = iniciaisEquipe(o.nome);
+      const info = document.createElement('div');
+      info.className = 'equipe-info';
+      const nome = document.createElement('strong');
+      nome.textContent = o.nome;
+      const papel = document.createElement('span');
+      papel.className = 'equipe-papel';
+      papel.textContent = (ROTULO_PAPEL_EQUIPE[o.papel] || o.papel) + (o.medicoNome ? ' · ' + o.medicoNome : '');
+      info.append(nome, papel);
+      if (o.pausado) {
+        const motivo = document.createElement('span');
+        motivo.className = 'equipe-motivo';
+        motivo.textContent = 'Em pausa · ' + (ROTULO_MOTIVO_EQUIPE[o.motivoPausa] || '') + ' · desde ' + hora(o.pausadoEm);
+        info.appendChild(motivo);
+      }
+      li.append(avatar, info);
+      return li;
+    }
+
+    function renderizarEquipe(equipe) {
+      const emPausa = equipe.filter((o) => o.pausado);
+      const logados = equipe; // todos com sessão aberta, inclusive os em pausa
+      const preencher = (idLista, idVazio, idContagem, itens) => {
+        const ul = $(idLista);
+        ul.innerHTML = '';
+        itens.forEach((o) => ul.appendChild(itemEquipe(o)));
+        $(idContagem).textContent = itens.length;
+        $(idVazio).style.display = itens.length ? 'none' : '';
+      };
+      // "Logados" = todos com sessão aberta; "Em pausa" = os que estão pausados (recorte da lista anterior).
+      preencher('lista-logados', 'vazio-logados', 'n-logados', logados);
+      preencher('lista-pausa', 'vazio-pausa', 'n-pausa', emPausa);
+    }
+
+    let emCarregamento = false;
+    async function carregar() {
+      if (emCarregamento) return;
+      emCarregamento = true;
+      try {
+        const r = await fetch('/api/dashboard');
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        renderizar(await r.json());
+      } catch (e) {
+        $('atualizado').textContent = 'falha ao atualizar';
+      } finally { emCarregamento = false; }
+    }
+
+    // atualiza a cada 10 s e também quando as filas mudam (com pequeno atraso para agrupar)
+    let agendado = null;
+    const agendar = () => { clearTimeout(agendado); agendado = setTimeout(carregar, 300); };
+    setInterval(carregar, 10000);
+
+    const socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => { $('conexao').textContent = 'Conectado'; $('conexao').classList.add('online'); agendar(); });
+    socket.on('disconnect', () => { $('conexao').textContent = 'Sem conexão'; $('conexao').classList.remove('online'); });
+    socket.on('atualizar_filas', agendar);
+    socket.on('ticket_chamado', agendar);
+    socket.on('dia_mudou', () => { carregarDia(); agendar(); });
+
+    // --- dia de atendimento: início e fim (com confirmação) -------------------------
+    let diaAberto = false;
+    let diaCarregado = false;
+    let resultadoEncerramento = '';
+
+    function renderDia(d) {
+      diaAberto = d.aberto;
+      diaCarregado = true;
+      document.querySelector('.dia-card').classList.toggle('aberto', !!d.aberto);
+      const estado = $('dia-estado');
+      if (d.aberto) {
+        estado.textContent = 'Aberto desde ' + hora(d.iniciadoEm) + ' (por ' + d.iniciadoPor + '). O totem emite senhas normalmente.';
+        estado.className = 'dia-estado-aberto';
+      } else {
+        estado.textContent = resultadoEncerramento || 'Fechado. O totem não emite senhas até o início do dia.';
+        estado.className = 'dia-estado-fechado';
+      }
+      const acao = $('dia-acao');
+      acao.textContent = d.aberto ? 'Encerrar o dia' : 'Iniciar o dia';
+      acao.className = d.aberto ? 'fim' : 'inicio';
+      acao.disabled = false;
+    }
+
+    async function carregarDia() {
+      try {
+        const r = await fetch('/api/dia');
+        if (r.ok) renderDia(await r.json());
+      } catch (e) { /* mantém o estado anterior */ }
+    }
+
+    async function chamarApi(caminho) {
+      const r = await fetch(caminho, { method: 'POST', headers: { 'content-type': 'application/json' } });
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((dados.error && dados.error.message) || 'Não foi possível concluir a ação.');
+      return dados;
+    }
+
+    function abrirConfirmacao(opcoes) {
+      $('dia-modal-titulo').textContent = opcoes.titulo;
+      $('dia-modal-texto').textContent = opcoes.texto;
+      const ok = $('dia-modal-ok');
+      ok.textContent = opcoes.rotulo;
+      ok.className = opcoes.perigo ? 'fim' : 'inicio';
+      ok.disabled = false;
+      $('dia-modal-erro').textContent = '';
+      $('dia-modal-erro').classList.remove('visivel');
+      $('dia-fundo').classList.remove('oculto');
+      $('dia-modal-cancelar').focus();
+      modalAtual = opcoes;
+    }
+    let modalAtual = null;
+
+    function fecharConfirmacao() {
+      $('dia-fundo').classList.add('oculto');
+      modalAtual = null;
+      $('dia-acao').focus();
+    }
+
+    $('dia-acao').addEventListener('click', () => {
+      if (!diaCarregado) return;
+      if (diaAberto) {
+        abrirConfirmacao({
+          titulo: 'Encerrar o dia de atendimento?',
+          texto: 'O totem para de emitir senhas. As esperas são canceladas e os atendimentos em curso são finalizados. Nada é apagado: o histórico fica guardado.',
+          rotulo: 'Encerrar o dia',
+          perigo: true,
+          acao: async () => {
+            const r = await chamarApi('/api/dia/encerrar');
+            resultadoEncerramento = 'Dia encerrado: ' + r.cancelados + ' espera(s) cancelada(s) e ' + r.finalizados + ' atendimento(s) finalizado(s).';
+          },
+        });
+      } else {
+        abrirConfirmacao({
+          titulo: 'Iniciar o dia de atendimento?',
+          texto: 'O totem passa a emitir senhas e os totais de hoje começam do zero. O histórico anterior continua guardado.',
+          rotulo: 'Iniciar o dia',
+          perigo: false,
+          acao: async () => {
+            await chamarApi('/api/dia/iniciar');
+            resultadoEncerramento = '';
+          },
+        });
+      }
+    });
+
+    $('dia-modal-cancelar').addEventListener('click', fecharConfirmacao);
+    $('dia-fundo').addEventListener('click', (ev) => { if (ev.target === ev.currentTarget) fecharConfirmacao(); });
+    $('dia-modal-ok').addEventListener('click', async () => {
+      if (!modalAtual) return;
+      const ok = $('dia-modal-ok');
+      ok.disabled = true;
+      try {
+        await modalAtual.acao();
+        fecharConfirmacao();
+        await carregarDia();
+        carregar();
+      } catch (e) {
+        $('dia-modal-erro').textContent = e.message;
+        $('dia-modal-erro').classList.add('visivel');
+        ok.disabled = false;
+      }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if ($('dia-fundo').classList.contains('oculto')) return;
+      if (ev.key === 'Escape') fecharConfirmacao();
+    });
+
+    // Painel só para o administrador: sem login (ou com outro perfil), redireciona
+    window.Operador.carregarSessao(['ADMIN']).then(() => { carregar(); carregarDia(); }).catch(() => {});
+  </script>
+</body>
+</html>

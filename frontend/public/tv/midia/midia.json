@@ -1,0 +1,28 @@
+{
+  "itens": [
+    {
+      "tipo": "texto",
+      "titulo": "Seja bem-vindo",
+      "texto": "Aguarde a sua senha ser chamada. Acompanhe as chamadas nesta tela.",
+      "duracao": 12
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Cuide das mãos",
+      "texto": "Higienize as mãos com álcool em gel ao entrar e ao sair.",
+      "duracao": 10
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Atendimento preferencial",
+      "texto": "Idosos, gestantes, lactantes, pessoas com deficiência e autistas têm prioridade na fila.",
+      "duracao": 12
+    },
+    {
+      "tipo": "texto",
+      "titulo": "Tenha seus documentos à mão",
+      "texto": "O CPF e um documento com foto agilizam o seu cadastro na recepção.",
+      "duracao": 10
+    }
+  ]
+}

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Triagem</title>
+  <link rel="stylesheet" href="/assets/tema.css">
+  <link rel="stylesheet" href="/assets/menu.css">
+  <link rel="stylesheet" href="/operador/operador.css">
+</head>
+<body data-tempo-real>
+  <div id="aviso" role="status"></div>
+
+  <main>
+    <div class="pagina-topo">
+      <h1 class="titulo-tela">Triagem</h1>
+      <p class="subtitulo">Chame o paciente, escolha a especialidade e defina a prioridade pela classificação de risco.</p>
+    </div>
+
+    <section class="card">
+      <div class="cartao-topo"><h2>Atendimento na triagem</h2></div>
+      <ol class="passos" id="passos" aria-label="Etapas da triagem">
+        <li class="ativo">Chamar</li>
+        <li>Especialidade</li>
+        <li>Prioridade</li>
+      </ol>
+
+      <div class="acoes" style="margin-top:0">
+        <button id="chamar" class="acao-grande" type="button">Chamar próximo</button>
+      </div>
+      <p class="ajuda" id="ajuda-chamar"></p>
+
+      <div class="estado-vazio" id="sem-atual">
+        <strong>Nenhum paciente em triagem</strong>
+        Clique em Chamar próximo para chamar o primeiro da fila, na ordem de chegada da recepção.
+      </div>
+
+      <div class="atual" id="painel-atual" style="display:none">
+        <p class="rotulo-atual">Em triagem agora</p>
+        <p class="senha" id="senha-atual">—</p>
+        <div class="chips"><span class="chip pref" id="chip-pref" hidden>★ Preferencial</span></div>
+
+        <h2>1. Especialidade</h2>
+        <p class="muted">Para onde o paciente vai depois da triagem. Emergência dispensa a especialidade.</p>
+        <select id="especialidade" class="escolha" aria-label="Especialidade"></select>
+
+        <h2>2. Prioridade</h2>
+        <p class="muted">Vermelho vai para a sala de emergência; as demais cores, para a fila médica da especialidade.</p>
+        <div class="prioridades" id="prioridades"></div>
+
+        <div class="acoes separador">
+          <button id="devolver" class="acao-perigo" type="button">Paciente saiu da sala</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="cartao-topo">
+        <h2>Aguardando triagem</h2>
+        <span class="contagem" id="contagem-triagem"></span>
+      </div>
+      <ul class="fila" id="fila-triagem"></ul>
+      <p class="vazio" id="vazio-triagem" style="display:none">Ninguém aguardando.<br>Os pacientes aparecem aqui depois do cadastro na recepção.</p>
+    </section>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/menu.js"></script>
+  <script src="/operador/operador.js"></script>
+  <script>
+    const O = window.Operador;
+    const $ = O.$;
+    const CHAVE_ATUAL = 'triagem.atual';
+    let atual = null;
+
+    // Tempo máximo de espera de cada cor (protocolo de classificação de risco)
+    const TEMPO_MAXIMO = {
+      EMERGENCIA: 'Atendimento imediato',
+      MUITO_URGENTE: 'Até 10 min',
+      URGENTE: 'Até 60 min',
+      POUCO_URGENTE: 'Até 120 min',
+      NAO_URGENTE: 'Até 240 min',
+    };
+
+    // botões de prioridade, na ordem de gravidade: nome da cor e tempo máximo
+    O.PRIORIDADES.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'p-' + p.valor;
+      b.dataset.valor = p.valor;
+      const nome = document.createElement('span');
+      nome.className = 'p-nome';
+      nome.textContent = p.rotulo;
+      const tempo = document.createElement('span');
+      tempo.className = 'p-tempo';
+      tempo.textContent = TEMPO_MAXIMO[p.valor] || '';
+      b.append(nome, tempo);
+      b.addEventListener('click', () => definirPrioridade(p));
+      $('prioridades').appendChild(b);
+    });
+
+    // Trilha de passos: chamar, escolher a especialidade, definir a prioridade
+    function atualizarPassos() {
+      const passos = document.querySelectorAll('#passos li');
+      passos.forEach((li) => li.classList.remove('ativo', 'feito'));
+      if (!atual) { passos[0].classList.add('ativo'); return; }
+      passos[0].classList.add('feito');
+      if ($('especialidade').value) { passos[1].classList.add('feito'); passos[2].classList.add('ativo'); }
+      else passos[1].classList.add('ativo');
+    }
+    $('especialidade').addEventListener('change', atualizarPassos);
+
+    function mostrarAtual(t) {
+      atual = t;
+      // um paciente por vez na tela: enquanto há um, não chama outro
+      $('chamar').disabled = !!t;
+      $('ajuda-chamar').textContent = t ? 'Defina a prioridade ou devolva o paciente à fila para chamar outro.' : '';
+      $('sem-atual').style.display = t ? 'none' : '';
+      if (!t) {
+        localStorage.removeItem(CHAVE_ATUAL);
+        $('painel-atual').style.display = 'none';
+        $('especialidade').value = '';
+        atualizarPassos();
+        return;
+      }
+      localStorage.setItem(CHAVE_ATUAL, t.id);
+      $('senha-atual').textContent = t.label;
+      $('chip-pref').hidden = !t.preferencial;
+      $('painel-atual').style.display = '';
+      atualizarPassos();
+    }
+
+    function bloquearPrioridades(bloquear) {
+      document.querySelectorAll('#prioridades button').forEach((b) => (b.disabled = bloquear));
+    }
+
+    // especialidades ativas (a triagem escolhe para onde o paciente vai)
+    async function carregarEspecialidades() {
+      const d = await O.api('GET', '/api/especialidades');
+      const sel = $('especialidade');
+      sel.innerHTML = '';
+      const vazia = document.createElement('option');
+      vazia.value = '';
+      vazia.textContent = 'Escolha a especialidade';
+      sel.appendChild(vazia);
+      d.itens.filter((e) => e.ativo).forEach((e) => {
+        const o = document.createElement('option');
+        o.value = e.id;
+        o.textContent = e.nome;
+        sel.appendChild(o);
+      });
+    }
+
+    async function definirPrioridade(p) {
+      if (!atual) return;
+      const emergencia = p.valor === 'EMERGENCIA';
+      const especialidade = $('especialidade');
+      if (!emergencia && !especialidade.value) {
+        return O.aviso('Escolha a especialidade antes de definir a prioridade.', 'erro');
+      }
+      const destino = emergencia
+        ? 'a sala de emergência'
+        : 'a fila médica de ' + especialidade.options[especialidade.selectedIndex].textContent;
+      const confirmou = await O.confirmar({
+        titulo: 'Confirmar prioridade ' + p.rotulo + '?',
+        texto: 'A senha ' + atual.label + ' será encaminhada para ' + destino + '.',
+        rotulo: 'Confirmar e encaminhar',
+        perigo: emergencia,
+      });
+      if (!confirmou) return;
+      bloquearPrioridades(true);
+      try {
+        const corpo = emergencia ? { prioridade: p.valor } : { prioridade: p.valor, especialidadeId: especialidade.value };
+        const t = await O.api('POST', '/api/tickets/' + atual.id + '/triagem', corpo);
+        O.aviso(t.label + ' encaminhada para ' + destino + ' (' + p.rotulo + ').', 'ok');
+        mostrarAtual(null);
+      } catch (e) {
+        // a senha pode ter mudado de estado (outra tela): libera a tela para não repetir o erro
+        O.aviso(e.message + ' Chame a senha novamente se ainda estiver na triagem.', 'erro');
+        mostrarAtual(null);
+      }
+      finally { bloquearPrioridades(false); }
+    }
+
+    $('chamar').addEventListener('click', async () => {
+      $('chamar').disabled = true;
+      try {
+        const r = await O.api('POST', '/api/triagem/chamar');
+        if (!r.ticket) O.aviso('Ninguém aguardando a triagem.', 'info');
+        else { mostrarAtual(r.ticket); O.aviso('Senha ' + r.ticket.label + ' chamada para a triagem.', 'ok'); }
+      } catch (e) { O.aviso(e.message, 'erro'); }
+      finally { $('chamar').disabled = !!atual; }
+    });
+
+    $('devolver').addEventListener('click', async () => {
+      if (!atual) return;
+      const confirmou = await O.confirmar({
+        titulo: 'Devolver ' + atual.label + ' à fila?',
+        texto: 'O paciente volta para a fila da triagem e mantém a posição de chegada.',
+        rotulo: 'Devolver à fila',
+        perigo: true,
+      });
+      if (!confirmou) return;
+      try {
+        const t = await O.api('POST', '/api/tickets/' + atual.id + '/voltar-triagem');
+        O.aviso('Senha ' + t.label + ' devolvida à fila da triagem.', 'ok');
+        mostrarAtual(null);
+      } catch (e) {
+        O.aviso(e.message, 'erro');
+        mostrarAtual(null);
+      }
+    });
+
+    async function restaurarAtual() {
+      const id = localStorage.getItem(CHAVE_ATUAL);
+      if (!id) return;
+      try {
+        const t = await O.api('GET', '/api/tickets/' + id);
+        mostrarAtual(t.status === 'EM_TRIAGEM' ? t : null);
+      } catch (e) { mostrarAtual(null); }
+    }
+
+    function atualizarLista(snap) {
+      const itens = snap.filas.triagem.itens;
+      $('contagem-triagem').textContent = snap.filas.triagem.total + ' aguardando';
+      const n = O.renderFila($('fila-triagem'), itens, false);
+      $('vazio-triagem').style.display = n ? 'none' : '';
+    }
+
+    O.aoAtualizarFilas(atualizarLista);
+    O.carregarSessao(['TRIAGEM', 'ADMIN']).then(() => {
+      O.conectarTempoReal();
+      carregarEspecialidades().catch((e) => O.aviso(e.message, 'erro'));
+      restaurarAtual();
+      O.api('GET', '/api/filas').then(atualizarLista).catch(() => {});
+    }).catch(() => {});
+  </script>
+</body>
+</html>
